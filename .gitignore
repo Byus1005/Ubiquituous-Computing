@@ -1,0 +1,7 @@
+# Ignore everything in this folder...
+/*
+# ...except these
+!/.gitignore
+!/Ubicomp_KiCad_Starter/
+!/Ubicomp_Arduino/
+/Ubicomp_KiCad_Starter/ilias_files/

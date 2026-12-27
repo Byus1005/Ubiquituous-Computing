@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posture wearable</title>
+<meta name="claude:search" content="An interactive showcase of a posture-monitoring wearable that measures how much the back bends: three motion sensors along the back and a small box on the waistband that vibrates when the wearer slouches too long. Drag a posture slider to watch the sensors react, see the box from every side, explode it into its layers, and click each part of the add-on circuit board and toggle its copper traces. Includes a table of every schematic symbol, footprint and connection, and a step-by-step explainer that builds the circuit one part at a time: battery limiter, calibrate button, MOSFET motor driver, flyback diode, IMU tilt maths, I2C pull-ups and the multiplexer, each with a small experiment. Product explainer, exploded view, hardware walkthrough, KiCad checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141016);--ink:light-dark(#1d1720,#f1ecf3);--mute:light-dark(#685e6e,#a99dae);
+--line:light-dark(#e7e1eb,#2e2633);--card:light-dark(#f5f1f8,#1e1822);
+--plum:light-dark(#2b1d33,#1c1222);--lav:#cdb9dc;--coral:#ff6a55;--onplum:#f3ecf7;--plumMute:#b9a8c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:10px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--plum);color:var(--onplum)}
+.hero p{color:var(--plumMute)}
+.lede{font-size:18px;margin-top:10px}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-top:22px}
+@media(max-width:820px){.heroGrid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+.panel{background:#ffffff10;border:1px solid #ffffff1f;border-radius:16px;padding:18px}
+.state{display:inline-block;font:600 15px Sora,sans-serif;padding:6px 14px;border-radius:99px;background:#ffffff1a;margin-bottom:14px}
+.state.alert{background:var(--coral);color:#24101a}
+.state.ok{background:var(--lav);color:#24101a}
+.meter{margin-bottom:12px}
+.meter .lab{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.track{position:relative;height:10px;border-radius:99px;background:#ffffff1c;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--lav);border-radius:99px}
+.fill.hot{background:var(--coral)}
+.thr{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;left:45%}
+.ctrls{display:grid;gap:12px;margin-top:16px}
+label.row{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+input[type=range]{width:100%;height:44px;accent-color:var(--coral);font-size:16px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--coral)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--coral);color:#24101a;cursor:pointer}
+button.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+.hero .small{color:var(--plumMute)}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:18px}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.info{background:var(--card);border-radius:16px;padding:20px;position:sticky;top:16px}
+@media(max-width:820px){.info{position:static}}
+.info .tag{display:inline-block;font-size:13px;background:var(--lav);color:#24101a;border-radius:99px;padding:2px 10px;margin-bottom:8px}
+.info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:14px}
+.info dt{color:var(--mute)}.info dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{background:var(--card);color:var(--ink);min-height:38px;padding:0 12px;font-weight:500;border-radius:99px;border:1px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--coral);color:#24101a;border-color:var(--coral)}
+.pick{cursor:pointer}
+.pick:hover .face,.pick.sel .face{stroke:var(--coral);stroke-width:2}
+.layer{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.lbl{font:500 13px Inter,sans-serif;fill:var(--ink);transition:opacity .4s}
+.collapsed .lbl{opacity:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:18px}
+.step{border-top:4px solid var(--lav);padding-top:12px}
+.step b{font-family:Sora,sans-serif;font-size:17px;display:block;margin-bottom:4px}
+.step.hot{border-color:var(--coral)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.views{grid-template-columns:minmax(0,1fr)}}
+.view{background:var(--card);border-radius:14px;padding:12px 12px 6px}
+.view h3{font-size:16px;margin:0 0 4px}
+.hot2{cursor:pointer}.hot2:hover .hl,.hot2.sel .hl{stroke:var(--coral);stroke-width:3}
+.vtxt{font:500 17px Inter,sans-serif;fill:var(--ink)}
+.kic td:nth-child(3),.kic td:nth-child(4){font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.kic td:first-child{font-weight:600}
+.note{background:var(--card);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:15px}
+.time{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:18px}
+.time div{padding:12px 14px 12px 0;border-top:4px solid var(--line)}
+.time div.now{border-color:var(--coral)}
+.time b{display:block;font-family:Sora,sans-serif}
+footer{background:var(--plum);color:var(--plumMute);font-size:14px}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-1px)}}
+@keyframes ring{from{transform:scale(.4);opacity:.9}to{transform:scale(2.2);opacity:0}}
+.buzz .boxBody{animation:shake .08s linear infinite}
+.ripple{transform-box:fill-box;transform-origin:center;opacity:0}
+.buzz .ripple{animation:ring .7s ease-out infinite}
+.buzz .ripple.r2{animation-delay:.35s}
+@media (prefers-reduced-motion:reduce){.layer{transition:none}.buzz .boxBody,.buzz .ripple{animation:none}.buzz .ripple{opacity:.6}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+  <h1>Posture wearable</h1>
+  <p class="lede">Three motion sensors along your spine and a small box on your waistband. If you stay slouched for too long, the box gives you a short buzz. Move the slider and watch it happen.</p>
+  <div class="heroGrid">
+    <svg id="scene" viewBox="0 0 600 440" role="img" aria-label="Side view of a person sitting at a desk wearing three back sensors connected to a box on the waistband"></svg>
+    <div class="panel">
+      <div id="state" class="state">Upright</div>
+      <div id="meters"></div>
+      <div class="meter">
+        <div class="lab"><span>Slouch timer</span><span id="tTxt">0 / 25 s</span></div>
+        <div class="track"><div id="tFill" class="fill hot"></div></div>
+      </div>
+      <div class="ctrls">
+        <label for="posture">Posture: upright → slouched</label>
+        <input id="posture" type="range" min="0" max="100" value="80">
+        <label for="lean">Lean forward from the hips (back stays straight)</label>
+        <input id="lean" type="range" min="0" max="30" value="0">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="cal" type="button">Press calibrate button</button>
+        </div>
+        <label class="row"><input id="pwr" type="checkbox" checked> Power switch on</label>
+        <label class="row"><input id="walk" type="checkbox"> Walking (alerts pause)</label>
+      </div>
+      <p class="small" style="margin-top:8px">Time runs 5× faster here. A slouch means your back <b>bends</b>: the upper sensor tilts much more than the lower one. The white line marks the 12° limit for that difference. Leaning forward with a straight back tilts all three sensors equally, so it doesn't count.</p>
+    </div>
+  </div>
+</div>
+</header>
+
+<section class="band" style="background:var(--card)">
+<div class="wrap">
+  <h2>The box from the outside</h2>
+  <p>On the finished box you see only four parts: the <b>calibrate button</b> on the lid, the <b>power switch</b> lever in a side slot, the <b>USB-C opening</b>, and a small <b>window for the XIAO's own LED</b>. The two diodes on your board (D1, D2) aren't lights; they sit inside and you never see them. Click anything on the box. The button and switch also work the figure at the top.</p>
+  <div class="split">
+    <div>
+      <button id="xray" class="ghost" type="button" style="color:var(--ink);margin-bottom:12px">Show the board through the lid</button>
+      <div class="views">
+        <div class="view" style="background:var(--bg)"><h3>Top (lid)</h3><svg id="vTop" viewBox="0 0 424 330" role="img" aria-label="Top view of the box lid"></svg></div>
+        <div class="view" style="background:var(--bg)"><h3>Switch side</h3><svg id="vSw" viewBox="0 0 424 230" role="img" aria-label="Side wall with the power switch slot and the cable exit"></svg></div>
+        <div class="view" style="background:var(--bg)"><h3>USB-C side</h3><svg id="vUsb" viewBox="0 0 424 230" role="img" aria-label="Side wall with the USB-C opening"></svg></div>
+        <div class="view" style="background:var(--bg)"><h3>Body side (bottom)</h3><svg id="vBot" viewBox="0 0 424 290" role="img" aria-label="Bottom of the box with belt clip and motor spot"></svg></div>
+      </div>
+      <p class="small" style="margin-top:8px">The box is about 52 × 34 × 20 mm, drawn at the same scale in every view. The sizes are a starting point for Exercise 7; measure them against your KiCad STEP export.</p>
+    </div>
+    <aside class="info" id="info0" aria-live="polite" style="background:var(--bg)"></aside>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>What's inside the box</h2>
+  <p>The box is a 3D-printed case with four layers stacked inside. Click any layer to see what it is. Use the button to open the box up or close it.</p>
+  <div class="split">
+    <div>
+      <button id="explode" class="ghost" type="button" style="color:var(--ink)">Close the box</button>
+      <svg id="stack" viewBox="0 0 640 500" role="img" aria-label="Exploded view of the box: lid, XIAO board, add-on board, battery, multiplexer and motor, base"></svg>
+      <p class="small">Sizes in mm, drawn roughly to scale. The case size is an estimate; you set it in Exercise 7.</p>
+    </div>
+    <aside class="info" id="info1" aria-live="polite"></aside>
+  </div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)">
+<div class="wrap">
+  <h2>Your add-on board, from the top</h2>
+  <p>This is the board you design in KiCad, drawn as an example layout. Every part really sits where it's drawn. The XIAO stands about 2.5 mm above the board on its pin rows (dashed outline), so copper traces may run underneath it, except in the antenna area. Click a part, or pick one below.</p>
+  <p><b>Copper traces</b> (orange = top layer, blue = bottom layer, rings = vias) are the real connections. The whole bottom layer is also one big copper sheet for GND, so a GND pin only needs a via. Switch to <b>connection lines</b> to see only which pins belong together, the way KiCad shows them before you route (the "ratsnest").</p>
+  <div class="split">
+    <div>
+      <button id="cuBtn" class="ghost" type="button" style="color:var(--ink);margin-bottom:10px">Show connection lines instead</button>
+      <svg id="pcb" viewBox="0 0 440 345" role="img" aria-label="Top view of the 40 by 30 millimetre add-on board with the XIAO footprint and all parts"></svg>
+      <div class="chips" id="chips"></div>
+      <p class="small">An example that follows the course rules: 0.25 mm signal tracks, 0.5 mm power tracks, nothing in the antenna area. Your own layout in KiCad will differ, and only the XIAO pin rows are fixed.</p>
+    </div>
+    <aside class="info" id="info2" aria-live="polite" style="background:var(--bg)"></aside>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>From slouch to buzz in five steps</h2>
+  <div class="steps">
+    <div class="step"><b>Read gravity</b>Every 20 ms the XIAO picks mux channel 0, 1 and 2 in turn and reads each IMU's accelerometer.</div>
+    <div class="step"><b>Smooth</b>A low-pass filter removes typing shake and quick movements.</div>
+    <div class="step"><b>Compare</b>Each sensor's tilt is compared with your calibrated upright posture. The back curve is the upper tilt minus the lower tilt.</div>
+    <div class="step"><b>Wait</b>If the back curve stays above 12° for 25 s and you're not walking, it counts as a slouch.</div>
+    <div class="step hot"><b>Buzz</b>Q1 switches the motor on for 300 ms, followed by a 30 s pause so it never nags.</div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)" id="kicad">
+<div class="wrap">
+  <h2>What to draw in KiCad</h2>
+  <p>Every part below goes into your schematic: add the <b>symbol</b>, set the <b>value</b>, assign the <b>footprint</b>, and wire it to the <b>nets</b> shown. Names like <code>D0_A0</code>, <code>+3V3</code> and <code>GND</code> already exist in the starter project. You create the others (<code>GATE</code>, <code>MOTOR_N</code>, <code>BAT_P</code>, <code>VB</code>, <code>XBAT</code>) as net labels (key <code>L</code>).</p>
+  <div class="scroll">
+  <table class="stack kic">
+    <thead><tr><th>Ref</th><th>Part / value</th><th>Symbol</th><th>Footprint</th><th>Connect</th><th>Comes from</th></tr></thead>
+    <tbody id="kic"></tbody>
+  </table>
+  </div>
+  <div class="note"><b>Pad footprints for wires:</b> J3–J6 use pin-header footprints only as solder holes. You don't solder pin headers in; you push the wires through the holes and solder them. The square pad is pin 1.<br><b>Q1:</b> KiCad 10 has no DMN3042L symbol, so use <code>AO3400A</code> (same SOT-23 pinout: 1 = gate, 2 = source, 3 = drain) and change its Value to <code>DMN3042L-7</code>.<br><b>SW2:</b> put a no-connect flag (key <code>Q</code>) on pin 1.<br><b>C1:</b> set the "Do not populate" attribute.</div>
+  <h3 style="margin-top:28px">Not in KiCad: connected by cable or wire</h3>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Part</th><th>How it connects</th><th>Qty</th></tr></thead>
+    <tbody id="off"></tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>How it gets built</h2>
+  <div class="time" id="time"></div>
+</div>
+</section>
+
+<style>
+#learn .lnav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+#learn .lnav button{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:40px;padding:0 12px;border-radius:99px}
+#learn .lnav button[aria-current=step]{background:var(--coral);border-color:var(--coral);color:#24101a}
+#learn .lnav button.done{border-color:var(--lav)}
+#learn .lsplit{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(16px,2.5vw,28px);align-items:start;margin-top:14px}
+@media(max-width:900px){#learn .lsplit{grid-template-columns:minmax(0,1fr)}}
+#learn .dpanel{background:var(--bg);border-radius:16px;padding:12px;position:sticky;top:12px}
+@media(max-width:900px){#learn .dpanel{position:static}}
+#learn .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:6px 6px 2px}
+#learn .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#learn article{background:var(--bg);border-radius:16px;padding:clamp(16px,2.4vw,26px)}
+#learn article h3{font-size:24px;margin:2px 0 6px}
+#learn .adds{display:inline-block;font-size:13px;background:var(--lav);color:#24101a;border-radius:99px;padding:2px 10px;margin-bottom:10px}
+#learn article h4{font:600 15px Sora,Inter,sans-serif;margin:18px 0 6px;color:var(--coral)}
+#learn article p,#learn article li{font-size:15.5px}
+#learn article ul{padding-left:20px;margin:0 0 12px}
+#learn article li{margin-bottom:6px}
+#learn .try{border:2px dashed var(--lav);border-radius:14px;padding:14px 16px;margin-top:18px}
+#learn .try h4{margin-top:0;color:inherit}
+#learn .read{font:600 15px Sora,sans-serif;padding:8px 12px;border-radius:10px;background:var(--card);margin-top:10px}
+#learn .read.bad{background:var(--coral);color:#24101a}
+#learn .read.good{background:var(--lav);color:#24101a}
+#learn .seg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+#learn .seg button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+#learn .seg button[aria-pressed=true]{background:var(--coral);color:#24101a;border-color:var(--coral)}
+#learn .pager{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+#learn pre{background:var(--card);border-radius:12px;padding:12px 14px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:8px 0 12px}
+#learn pre span{display:block;padding:0 6px;border-radius:6px}
+#learn pre span.on{background:var(--coral);color:#24101a}
+#learn .mini{background:var(--card);border-radius:12px;margin-top:10px}
+#learn .mini text{fill:var(--ink);font:12px Inter,sans-serif}
+#learn code{font-size:.92em;background:var(--card);padding:1px 5px;border-radius:5px}
+#learn .why{border-left:4px solid var(--coral);padding:4px 0 4px 12px;margin:12px 0}
+#bd text{fill:currentColor;font:16px Inter,sans-serif}
+#bd .sm{font-size:14.5px}
+#bd .b{font-weight:600;font-size:17px}
+#bd .g{color:var(--ink);transition:opacity .35s}
+#bd .g.fut{opacity:0;pointer-events:none}
+#bd .g.past{opacity:.5}
+#bd .g.new{color:var(--coral);opacity:1}
+#bd .act,#bd .g.act{color:var(--coral);opacity:1}
+#bd .s{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bd .bx{fill:var(--bg);stroke:currentColor;stroke-width:2}
+#bd .dot{fill:currentColor}
+#bd .dsh{stroke-dasharray:5 5}
+#bd .cab{stroke-width:6;opacity:.7}
+#bd .flow{fill:none;stroke:#2f8cff;stroke-width:4;stroke-dasharray:3 11;stroke-linecap:round;display:none;animation:fl .8s linear infinite}
+#bd .flow.on{display:inline}
+#bd .flow.red{stroke:var(--coral)}
+@keyframes fl{to{stroke-dashoffset:-14}}
+#bd .spin{transform-box:fill-box;transform-origin:center}
+#bd .buzzing .spin{animation:shake .07s linear infinite}
+@media (prefers-reduced-motion:reduce){#bd .flow{animation:none;stroke-dasharray:none;opacity:.7}#bd .buzzing .spin{animation:none}}
+</style>
+
+<section class="band" id="learn" style="background:var(--card)">
+<div class="wrap">
+  <h2>How it works, built up one part at a time</h2>
+  <p>Start with the XIAO alone, then add one group of parts per step. Each step says what the new part is, how it works, why it sits exactly there, why it's wired that way, and what would go wrong without it. The diagram on the left grows with you: <b style="color:var(--coral)">coral</b> is what's new in this step, faded parts came earlier, and <b style="color:#2f8cff">moving blue dashes</b> show current or data flowing. Read it twice and you can explain every decision in your oral exam.</p>
+  <div class="lnav" id="lnav" aria-label="Steps"></div>
+  <div class="lsplit">
+    <div class="dpanel">
+      <svg id="bd" viewBox="0 0 1000 620" role="img" aria-label="Circuit diagram of the posture wearable that grows step by step"></svg>
+      <div class="legend"><span><i style="background:var(--coral)"></i>new in this step</span><span><i style="background:var(--ink);opacity:.45"></i>earlier steps</span><span><i style="background:#2f8cff"></i>current / data flowing</span></div>
+    </div>
+    <article id="lstep" aria-live="polite"></article>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- drawing helpers ---------- */
+const P=(pts,c='')=>`<polyline class="s ${c}" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+const T=(x,y,s,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+const D=(x,y)=>`<circle class="dot" cx="${x}" cy="${y}" r="3.5"/>`;
+const GND=(x,y)=>`<path class="s" d="M${x} ${y}v8M${x-10} ${y+8}h20M${x-6} ${y+12}h12M${x-2} ${y+16}h4"/>`;
+const RH=(a,b,y)=>{const x1=Math.min(a,b),x2=Math.max(a,b),m=(x1+x2)/2;return `<path class="s" d="M${x1} ${y}H${m-18}M${m+18} ${y}H${x2}"/><rect class="bx" x="${m-18}" y="${y-7}" width="36" height="14" rx="2"/>`};
+const RV=(x,y1,y2)=>{const m=(y1+y2)/2;return `<path class="s" d="M${x} ${y1}V${m-18}M${x} ${m+18}V${y2}"/><rect class="bx" x="${x-7}" y="${m-18}" width="14" height="36" rx="2"/>`};
+const G=(id,step,inner,extra='')=>`<g class="g" id="${id}" data-s="${step}" ${extra}>${inner}</g>`;
+
+let svg='';
+// step 1: XIAO + 3V3 rail
+svg+=G('g_xiao',1,
+ P([[200,70],[960,70]])+T(204,60,'+3V3 line (made by the XIAO)','start','b')+P([[560,220],[560,70]])+D(560,70)+
+ `<rect class="bx" x="400" y="220" width="200" height="220" rx="12"/><rect class="bx" x="470" y="208" width="60" height="12" rx="4"/>`+T(500,200,'USB-C','middle','sm')+
+ T(500,334,'XIAO','middle','b')+T(500,352,'MG24 Sense','middle','sm')+
+ `<rect class="bx" x="410" y="368" width="84" height="30" rx="4"/><rect class="bx" x="506" y="368" width="84" height="30" rx="4"/>`+T(452,388,'own IMU','middle','sm')+T(548,388,'Bluetooth','middle','sm')+
+ T(560,238,'3V3','middle','sm')+T(560,430,'GND','middle','sm')+P([[560,440],[560,460]])+GND(560,460)+
+ P([[600,250],[620,250]])+T(592,254,'D0','end','sm')+P([[600,330],[620,330]])+T(592,334,'D1','end','sm')+
+ P([[400,280],[380,280]])+T(408,284,'D4 SDA','start','sm')+P([[400,298],[380,298]])+T(408,302,'D5 SCL','start','sm')+
+ `<rect x="434" y="436" width="12" height="8" fill="currentColor"/><rect x="464" y="436" width="12" height="8" fill="currentColor"/>`+T(410,428,'BAT pads (below)','start','sm'));
+// step 2: battery, J5, SW2
+svg+=G('g_bat',2,
+ `<path class="s" d="M935 540h30M942 548h16M935 556h30M942 564h16"/>`+P([[950,540],[950,522],[902,522]])+P([[950,564],[950,580],[915,580],[915,538],[902,538]])+
+ T(972,538,'+','start')+T(950,490,'Battery','middle','b')+T(985,606,'LiPo 3.7 V, 140 mAh','end','sm')+
+ `<rect class="bx" x="888" y="510" width="14" height="38" rx="2"/>`+T(900,500,'J5','middle','sm')+
+ P([[888,522],[849,522]])+P([[888,538],[876,538],[876,550]])+GND(876,550)+
+ `<circle class="bx" cx="845" cy="522" r="4"/><circle class="bx" cx="800" cy="510" r="4"/><circle class="bx" cx="800" cy="534" r="4"/>`+
+ `<line id="lever" class="s" x1="845" y1="522" x2="804" y2="511" style="stroke-width:3"/>`+
+ P([[796,510],[760,510]])+P([[796,534],[788,534]])+`<path class="s" d="M778 529l10 10M788 529l-10 10"/>`+
+ T(822,488,'SW2 on/off','middle','sm')+T(862,510,'BAT_P','middle','sm')+T(772,500,'VB','start','sm')+T(800,562,'pin 1 unused','middle','sm'));
+svg+=G('g_q',2,P([[760,510],[730,510]],'dsh')+T(724,515,'to the XIAO? (next step)','end','sm'),'data-only="2"');
+// step 3: limiter + J6
+svg+=G('g_lim',3,
+ D(760,510)+P([[760,510],[760,486],[741,486]])+RH(741,669,486)+P([[669,486],[650,486],[650,510]])+
+ P([[760,510],[760,534],[741,534]])+`<path class="s" d="M741 534h-28M697 534h-28"/><path d="M713 524v20l-16-10z" class="bx"/><path class="s" d="M697 523v22"/>`+P([[669,534],[650,534],[650,510]])+D(650,510)+
+ T(705,474,'R3 10 Ω','middle','sm')+T(705,562,'D2 Schottky','middle','sm')+T(628,482,'XBAT','middle','sm')+
+ P([[650,510],[614,510]])+`<rect class="bx" x="600" y="500" width="14" height="36" rx="2"/>`+T(607,556,'J6','middle','sm')+
+ P([[614,526],[630,526],[630,540]])+GND(630,540)+
+ P([[600,510],[440,510],[440,446]],'dsh')+P([[600,526],[470,526],[470,446]],'dsh')+T(530,503,'wires to BAT pads','middle','sm'));
+// step 4: button
+svg+=G('g_btn',4,
+ P([[620,250],[640,250],[640,150],[668,150]])+`<circle class="bx" cx="672" cy="150" r="4"/><circle class="bx" cx="724" cy="150" r="4"/>`+
+ `<g id="btnbar"><path class="s" d="M666 138h64M698 138v-10" style="stroke-width:3"/></g>`+
+ P([[728,150],[750,150],[750,160]])+GND(750,160)+T(698,114,'SW1 calibrate','middle','sm')+T(592,270,'pull-up inside','end','sm'));
+// step 5: motor driver
+svg+=G('g_drv',5,
+ P([[620,330],[640,330]])+RH(640,684,330)+P([[684,330],[800,330]])+D(740,330)+T(662,316,'R1 1k','middle','sm')+T(748,322,'Gate','start','sm')+
+ RV(740,330,392)+P([[740,392],[740,402]])+GND(740,402)+T(752,368,'R2 100k','start','sm')+
+ `<circle class="bx" cx="818" cy="330" r="25" style="fill:none"/><path class="s" d="M800 316v28M807 313v34M807 318h23v-28M807 342h23v28M807 330h12"/><path d="M808 330l8-5v10z" fill="currentColor"/>`+
+ GND(830,370)+T(852,338,'Q1','start','sm')+T(852,352,'MOSFET','start','sm')+
+ `<g id="motor"><g class="spin">`+P([[830,290],[830,192]])+`<circle class="bx" cx="830" cy="170" r="22"/>`+T(830,175,'M','middle','b')+P([[830,148],[830,70]])+`</g></g>`+D(830,70)+
+ T(818,212,'M1 motor','end','sm')+T(818,228,'(plugs into J4)','end','sm')+T(838,262,'MOTOR_N','start','sm'));
+// step 6: flyback diode
+svg+=G('g_fly',6,
+ D(830,240)+P([[830,240],[950,240],[950,206]])+`<path d="M938 206h24l-12-20z" class="bx"/><path class="s" d="M938 186h24"/>`+P([[950,186],[950,70]])+D(950,70)+
+ T(940,218,'D1 SS14','end','sm')+T(940,232,'flyback','end','sm'));
+// step 7: sensors
+const sens=[[10,'IMU 0','left of spine'],[130,'IMU 1','right of spine'],[250,'IMU 2','sacrum']];
+sens.forEach(([x,n,w],i)=>svg+=G('s'+i,7,`<rect class="bx" x="${x}" y="540" width="110" height="66" rx="6"/>`+T(x+55,561,n,'middle','b')+T(x+55,580,w,'middle','sm')+T(x+55,598,'0x6A','middle','sm')));
+// step 8: I2C bus + pull-ups + J3
+svg+=G('g_bus',8,
+ P([[380,280],[200,280]])+P([[380,298],[200,298]])+
+ RV(330,70,280)+D(330,280)+D(330,70)+
+ `<path class="s" d="M300 298V286A6 6 0 0 1 300 274V70"/>`+`<rect class="bx" x="293" y="157" width="14" height="36" rx="2"/>`+D(300,298)+D(300,70)+
+ T(340,180,'R4 4.7k','start','sm')+T(290,166,'R5','end','sm')+T(290,180,'4.7k','end','sm')+
+ `<rect class="bx" x="180" y="234" width="20" height="74" rx="2"/>`+T(190,226,'J3','middle','sm')+
+ T(176,248,'GND','end','sm')+T(176,266,'3V3','end','sm')+T(176,284,'SDA','end','sm')+T(176,302,'SCL','end','sm')+
+ P([[200,244],[212,244]])+`<path class="s" d="M212 244v6M206 250h12M208 253h8M210 256h4"/>`+P([[200,262],[240,262],[240,70]])+D(240,70)+
+ T(344,274,'SDA','middle','sm')+T(344,312,'SCL','middle','sm'));
+// step 9: mux + cables
+svg+=G('g_mux',9,
+ `<path class="s cab" d="M190 308V330H120V380"/>`+T(130,352,'cut STEMMA QT cable','start','sm')+
+ `<rect class="bx" x="40" y="380" width="160" height="64" rx="8"/>`+T(120,404,'U4 mux PCA9546','middle','b')+T(120,422,'address 0x70','middle','sm')+
+ T(65,438,'0','middle','sm')+T(120,438,'1','middle','sm')+T(175,438,'2','middle','sm')+
+ `<g id="c0">${P([[65,444],[65,540]],'cab')}</g><g id="c1">${P([[120,444],[120,490],[185,490],[185,540]],'cab')}</g><g id="c2">${P([[175,444],[175,470],[305,470],[305,540]],'cab')}</g>`+
+ T(312,462,'400 mm cables','start','sm'));
+// flows
+const FL={
+ run2:'M950 522H849L804 511H740',
+ run:'M950 522H849L804 511H760V534H650V510H440V446',
+ chg:'M440 446V510H650V486H760V510H804L849 522H950',
+ btn:'M592 250H640V150H750V162',
+ mot:'M830 72V370',
+ fly:'M830 150V240H950V70H830V150',
+ bus:'M380 289H195V330H120V380',bus8:'M380 289H200',
+ c0:'M65 444V540',c1:'M120 444V490H185V540',c2:'M175 444V470H305V540'
+};
+svg+=Object.entries(FL).map(([k,d])=>`<path class="flow" id="f_${k}" d="${d}"/>`).join('');
+const bd=$('bd');bd.innerHTML=svg;
+const flows=(...on)=>{bd.querySelectorAll('.flow').forEach(f=>f.classList.toggle('on',on.includes(f.id.slice(2))));bd.querySelectorAll('.flow').forEach(f=>f.classList.remove('red'))};
+const act=(...ids)=>{bd.querySelectorAll('.act').forEach(e=>e.classList.remove('act'));ids.forEach(i=>$(i)?.classList.add('act'))};
+const lever=on=>{const l=$('lever');l.setAttribute('y2',on?511:533)};
+const press=p=>$('btnbar').setAttribute('transform',p?'translate(0 9)':'');
+const buzz=b=>$('motor').classList.toggle('buzzing',b);
+
+/* ---------- step content ---------- */
+const S=[
+{s:'1 Brain',t:'The brain: XIAO MG24 Sense',a:'XIAO (in KiCad: the two pin rows J1 and J2)',b:`
+<h4>What it is</h4>
+<p>A complete small computer on a 21 × 17.8 mm board: a <b>microcontroller</b> that runs one program over and over, plus a Bluetooth radio, its own motion sensor (IMU), a USB-C socket and a battery charger.</p>
+<h4>Three ideas you need for every later step</h4>
+<ul>
+<li><b>Voltage is always measured between two points.</b> <b>GND</b> is the 0 V point that every part shares. That's why every part in this project connects to GND somewhere: without a shared reference, "3.3 V" means nothing.</li>
+<li><b>+3V3 is the supply line.</b> The XIAO turns USB (5 V) or the battery (3.0–4.2 V) into a steady 3.3 V and offers it on its 3V3 pin. The sensors, the pull-up resistors and the motor all run from this line.</li>
+<li><b>A pin is either an output or an input.</b> As an <b>output</b> the program sets it to 3.3 V (HIGH, "1") or 0 V (LOW, "0"). As an <b>input</b> the program reads whether something outside holds it HIGH or LOW. An output pin can only deliver a few milliamps: enough to send a signal, not enough to power a motor.</li>
+</ul>
+<h4>Why it's here</h4>
+<p>The course requires it, and it does a lot on its own: it thinks, talks Bluetooth, charges the battery and gets new code over USB. Your board is basically <b>"everything the XIAO can't do by itself"</b>: a button, a motor driver, connections to three sensors and a safe battery path.</p>
+<h4>Which pins we use, and why those</h4>
+<ul>
+<li><b>D4 / D5:</b> fixed choice. The XIAO's I²C hardware (the circuit that talks to sensors) sits on these two pins.</li>
+<li><b>D0 / D1:</b> free choice. Any free pin works for the button and the motor. These two sit at the top of the pin row, close to where the button and motor driver are on the board, so the copper tracks stay short.</li>
+<li><b>3V3, GND</b> for power, and the <b>BAT pads</b> underneath for the battery (step 3).</li>
+</ul>
+<h4>How it sits on your board</h4>
+<p>The XIAO is soldered on top of your board using two 7-pin rows. In KiCad these are the connectors J1 and J2, and their pins carry the XIAO pin names (<code>D0_A0</code> … <code>+3V3</code>, <code>GND</code>). Every other part connects to those names.</p>`,
+go(){flows();}},
+
+{s:'2 Battery',t:'Energy: battery, J5 and the on/off switch SW2',a:'BT1 battery · J5 · SW2',b:`
+<h4>The battery</h4>
+<p>A lithium-polymer (LiPo) cell, 3.7 V, 140 mAh. Its voltage isn't fixed: about <b>4.2 V when full</b> and about <b>3.0 V when empty</b>. "140 mAh" means it could give 140 mA for one hour, or 14 mA for ten hours. It's small because it has to fit in a box on your waistband.</p>
+<p>LiPos need care. Charging them too fast, too high or draining them too low makes them age, swell or fail. This cell may be charged with <b>at most 150 mA</b>. The next step deals with that.</p>
+<h4>J5: where the battery's wires go</h4>
+<p>Two solder holes. Pin 1 (square pad) is plus, pin 2 is minus/GND. The battery goes into your board, not directly to the XIAO, because the professor's rule is <i>"never connect the battery directly to the XIAO"</i>: the limiter from step 3 must sit in between.</p>
+<h4>SW2: how the slide switch works</h4>
+<p>The PCM12 has three pins. The middle pin (2) is connected either to pin 1 or to pin 3, depending on where the slider is. We use only the middle pin and pin 3: slider one way connects them (<b>on</b>), slider the other way connects the middle pin to pin 1, which goes nowhere (<b>off</b>). That's why pin 1 gets a no-connect X in KiCad. This is called "a changeover switch (SPDT) used as an on/off switch".</p>
+<div class="why"><b>Why in the battery's plus line?</b> Breaking the plus wire disconnects the battery completely, so nothing drains it while it's off. If the switch only told the XIAO to sleep, the XIAO would still slowly use current.</div>
+<h4>If it weren't there</h4>
+<p>The device would always be on and empty the battery within hours to days. A LiPo drained below its minimum voltage can be permanently damaged.</p>
+<h4>Side effects to know</h4>
+<ul><li>While the switch is <b>off</b>, the battery can't charge either.</li><li>With USB plugged in and the switch off, the XIAO still runs from USB. Its charge LED may blink because it sees no battery. That's normal.</li><li>SW2 sits at the board edge so its lever can stick out through the case.</li></ul>`,
+try:`<h4>Try it</h4><label class="row"><input type="checkbox" id="l2sw" checked> SW2 switched on</label><div class="read" id="l2r"></div>`,
+go(){const f=()=>{const on=$('l2sw').checked;lever(on);flows(...(on?['run2']:[]));$('l2r').textContent=on?'On: battery current flows through SW2 to VB, then on towards the XIAO.':'Off: the middle pin now touches the unused pin 1. The battery is disconnected, so nothing can drain it.';};$('l2sw').onchange=f;f();}},
+
+{s:'3 Limiter',t:'Safe charging: the battery limiter R3 + D2, and J6',a:'R3 10 Ω · D2 1N5819HW · J6',b:`
+<h4>The problem</h4>
+<p>The XIAO's built-in charger always charges with <b>200 mA</b>. The battery may take <b>at most 150 mA</b>. Connected directly, the battery would be charged too hard every time.</p>
+<h4>The professor's simple fix: a resistor, with a diode next to it</h4>
+<p><b>Charging (USB plugged in):</b> the charger pushes current from the XIAO into the battery, through R3. The charger never goes above 4.2 V, so by Ohm's law the current is limited to</p>
+<p style="text-align:center"><b>I = (4.2 V − battery voltage) ÷ 10 Ω</b></p>
+<p>Empty battery (3.0 V): 120 mA. Half full (3.6 V): 60 mA. Nearly full: almost nothing. So the current can <b>never exceed 120 mA</b>, which is safely below 150 mA. The price: the last bit of charging becomes very slow, so the battery ends up about 85–90 % full. That is also gentler on the battery.</p>
+<h4>Why the diode doesn't spoil this</h4>
+<p>A diode lets current through in <b>one direction only</b>: from the triangle side (anode) to the bar side (cathode). D2's bar points to the XIAO. Charging current flows from the XIAO <i>to</i> the battery, against the diode, so it must go through R3.</p>
+<p><b>Running on battery:</b> now current flows from the battery <i>to</i> the XIAO, which is the diode's forward direction. D2 conducts and only costs about 0.3 V. Without D2, the current would have to go through R3: at 50 mA that's already 0.5 V lost (Ohm again), and the voltage would sag every time the motor or the radio switches on. That can reset the XIAO. "Schottky" is the diode type with the especially low 0.3 V drop.</p>
+<div class="why"><b>Why a 1206 resistor rated ≥ 0.25 W?</b> In the worst case R3 turns P = I² × R = 0.12² × 10 = 0.144 W into heat. Small 0805 resistors are often only rated 0.125 W, so they could overheat.</div>
+<h4>J6: the connection to the XIAO</h4>
+<p>The XIAO's battery pads (BAT+ and BAT−) are on its underside, not on the pin rows, so a copper track can't reach them. That's what the starter note "do not connect anything to the BAT pads" means. Instead, two short thin wires run from J6 to those pads, exactly as the professor's limiter board does it. Square pad = BAT+.</p>
+<h4>If a part were missing</h4>
+<ul><li><b>No R3:</b> 200 mA into a 140 mAh cell: faster ageing and heat.</li><li><b>No D2:</b> voltage drop while running, so the XIAO resets when the motor starts.</li><li><b>D2 the wrong way round:</b> it would bypass R3 while charging, and the limit is gone.</li></ul>`,
+try:`<h4>Try it</h4><div class="seg" id="l3m"><button type="button" data-m="chg" aria-pressed="true">Charging (USB in)</button><button type="button" data-m="run" aria-pressed="false">Running on battery</button></div>
+<label for="l3v">Battery voltage: <b id="l3vt"></b></label><input id="l3v" type="range" min="3" max="4.2" step="0.05" value="3.3"><div class="read" id="l3r"></div>`,
+go(){let m='chg';const f=()=>{const v=+$('l3v').value;$('l3vt').textContent=v.toFixed(2)+' V';lever(true);
+ $('l3m').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ if(m==='chg'){const i=Math.max(0,(4.2-v)/10);flows('chg');$('l3r').className='read good';$('l3r').innerHTML=`Charge current = (4.2 − ${v.toFixed(2)}) ÷ 10 = <b>${Math.round(i*1000)} mA</b> (limit 150 mA). R3 warms with ${(i*i*10).toFixed(3)} W. D2 blocks, so all current goes through R3.`;}
+ else{flows('run');$('l3r').className='read';$('l3r').innerHTML=`Current flows forward through D2. The XIAO gets about <b>${(v-0.3).toFixed(2)} V</b> (battery − 0.3 V). Its regulator turns that into the steady 3.3 V.`;}};
+ $('l3m').onclick=e=>{const b=e.target.closest('button');if(b){m=b.dataset.m;f()}};$('l3v').oninput=f;f();}},
+
+{s:'4 Button',t:'The calibrate button SW1',a:'SW1 (B3FS-1000P) on D0',b:`
+<h4>What it is</h4>
+<p>A 6 × 6 mm push button: two contacts that touch only while you press.</p>
+<h4>How the XIAO reads it</h4>
+<p>One side goes to pin D0, the other to GND. In the program D0 is set to <code>INPUT_PULLUP</code>: inside the chip, a resistor gently pulls D0 up to 3.3 V.</p>
+<ul><li><b>Not pressed:</b> only the weak resistor acts, so D0 reads <b>HIGH (1)</b>.</li>
+<li><b>Pressed:</b> the button connects D0 straight to GND. That's much stronger than the weak resistor, so D0 reads <b>LOW (0)</b>. Only a tiny current flows (around 0.1 mA).</li></ul>
+<div class="why"><b>Why does the pin need that pull-up?</b> An input that isn't connected to anything is "floating" and reads random values, because it picks up electrical noise. The button only connects something while it's pressed, so the rest of the time the pull-up has to define the level. The XIAO has this resistor built in, so no extra part is needed.</div>
+<h4>Contact bounce</h4>
+<p>Metal contacts bounce for a few milliseconds when they close, so the pin flickers 0-1-0-1. The program simply ignores changes for about 30 ms after the first one. This is called "debouncing".</p>
+<h4>Why you need calibration at all</h4>
+<p>Everyone's upright posture is different, and every time you stick the sensors on, they sit at slightly different angles. So you sit up straight and press the button. The program stores the angles of all three sensors as your personal "0". From then on it only measures how far you've moved <i>away</i> from that. Moon et al. (2022) do the same: they store each sensor's starting orientation and measure relative to it.</p>
+<h4>If it weren't there</h4>
+<p>The program would need fixed angle limits that fit nobody exactly, which means false alarms (the thing your interviewee said they would not accept) or missed slouches.</p>`,
+try:`<h4>Try it</h4><button type="button" id="l4b">Hold to press SW1</button><div class="read" id="l4r"></div>`,
+go(){const set=p=>{press(p);flows(...(p?['btn']:[]));$('l4r').className='read'+(p?' good':'');$('l4r').innerHTML=p?'Pressed: D0 is connected to GND, so <code>digitalRead(D0)</code> = <b>0 (LOW)</b>. Calibrate!':'Released: the internal pull-up holds D0 at 3.3 V, so <code>digitalRead(D0)</code> = <b>1 (HIGH)</b>.'};
+ const b=$('l4b');b.onpointerdown=e=>{e.preventDefault();set(true)};b.onpointerup=b.onpointerleave=()=>set(false);b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();set(true)}};b.onkeyup=()=>set(false);set(false);}},
+
+{s:'5 Motor switch',t:'Making it buzz: Q1, R1, R2 and the motor',a:'Q1 DMN3042L-7 · R1 1k · R2 100k · M1 via J4',b:`
+<h4>The problem</h4>
+<p>The vibration motor needs about 80 mA. A XIAO pin can only deliver a few milliamps. So the pin doesn't power the motor. It operates a switch that does: the <b>MOSFET Q1</b>.</p>
+<h4>How a MOSFET works</h4>
+<p>Three legs: <b>Gate</b>, <b>Drain</b> and <b>Source</b>. The voltage between gate and source opens a "valve" between drain and source. The gate is insulated, so almost no current flows into it. It behaves like a tiny capacitor that you fill to 3.3 V (on) or empty to 0 V (off). The DMN3042L is a "logic-level" type, meaning 3.3 V on the gate is enough to switch it fully on.</p>
+<h4>Why it's wired this way (a "low-side switch")</h4>
+<p>The motor's plus side sits permanently on +3V3. Its minus side (<code>MOTOR_N</code>) goes to Q1's drain, and the source goes to GND. When Q1 opens, current flows +3V3 → motor → Q1 → GND, and the motor runs. An N-type MOSFET is easiest to drive when its source sits at GND, because then "gate voltage" simply equals the pin voltage.</p>
+<h4>R1 (1 kΩ), between pin D1 and the gate</h4>
+<p>At the moment of switching, the gate "capacitor" fills with a short current spike. R1 limits that spike and calms ringing on the line. It also protects the pin if Q1 ever fails.</p>
+<h4>R2 (100 kΩ), from the gate to GND</h4>
+<p>While the XIAO starts up, resets or receives new code, pin D1 isn't driven by the program yet: it's floating. The gate could then drift to a random voltage, and the motor would buzz on its own, or Q1 would sit half open and get warm. R2 gently drains the gate to 0 V, so <b>the motor is reliably off</b> until the program says otherwise.</p>
+<div class="why"><b>Why 1k and 100k?</b> When the pin is HIGH, R1 and R2 form a voltage divider: the gate gets 3.3 × 100 ÷ (1 + 100) ≈ 3.27 V, so practically everything. R2 is large enough not to matter, and still small enough to hold the gate at 0 V when the pin lets go.</div>
+<h4>Vibration strength</h4>
+<p>The pin can switch on and off thousands of times per second (PWM, <code>analogWrite</code>). The on/off ratio sets how strong the motor buzzes, so you can choose a gentle buzz.</p>
+<h4>Careful with names</h4>
+<p>"D1" is both the XIAO's pin <i>and</i> the diode in the next step. They are two different things.</p>
+<h4>J4</h4>
+<p>Two solder holes for the motor's wires: red to pin 1 (+3V3), the other to pin 2 (<code>MOTOR_N</code>).</p>`,
+try:`<h4>Try it</h4><div class="seg" id="l5p"><button type="button" data-v="0" aria-pressed="true">Pin D1 LOW</button><button type="button" data-v="1" aria-pressed="false">Pin D1 HIGH</button></div>
+<label class="row"><input type="checkbox" id="l5boot"> XIAO is restarting (pin not driven)</label><label class="row"><input type="checkbox" id="l5r2" checked> R2 fitted</label><div class="read" id="l5r"></div>`,
+go(){let v=0,tm;const f=()=>{clearInterval(tm);$('l5p').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===v));
+ const boot=$('l5boot').checked,r2=$('l5r2').checked,r=$('l5r');
+ if(boot&&!r2){r.className='read bad';r.innerHTML='Gate is floating: its voltage drifts randomly, so the motor <b>buzzes by itself</b> or Q1 sits half-open and gets warm.';let on=false;tm=setInterval(()=>{on=Math.random()<.45;buzz(on);flows(...(on?['mot']:[]))},380);return}
+ const on=!boot&&v===1;buzz(on);flows(...(on?['mot']:[]));
+ r.className='read'+(on?' good':'');r.innerHTML=boot?'Pin not driven, but R2 pulls the gate to <b>0 V</b>, so the motor stays off. Good.':on?'Gate ≈ <b>3.27 V</b>: Q1 opens and about 80 mA flow through the motor. Buzz!':'Gate = <b>0 V</b>: Q1 is closed and the motor is off.'};
+ $('l5p').onclick=e=>{const b=e.target.closest('button');if(b){v=+b.dataset.v;f()}};$('l5boot').onchange=f;$('l5r2').onchange=f;f();this.stop=()=>{clearInterval(tm);buzz(false)};}},
+
+{s:'6 Flyback',t:'Protecting the switch: flyback diode D1',a:'D1 SS14 across the motor',b:`
+<h4>The problem</h4>
+<p>A motor contains a coil, and a coil resists any change in its current. When Q1 suddenly switches off, the coil tries to keep the current going for a moment. With nowhere to go, it produces a <b>voltage spike</b> on <code>MOTOR_N</code> far above 3.3 V. Over time that can damage Q1, and the electrical noise can reset the XIAO or disturb the sensor bus.</p>
+<h4>How D1 solves it</h4>
+<p>D1 sits across the motor, with its bar towards +3V3.</p>
+<ul><li><b>Normal operation:</b> <code>MOTOR_N</code> is below 3.3 V, so the diode is reversed and does nothing.</li>
+<li><b>At switch-off:</b> <code>MOTOR_N</code> tries to rise above 3.3 V. The moment it gets about 0.4 V above, D1 conducts. The coil's current now circles harmlessly through motor → D1 → motor and dies out within milliseconds. The voltage stays capped at about 3.7 V.</li></ul>
+<h4>Why a Schottky (SS14)?</h4>
+<p>It switches on very fast and has a low voltage drop, so it catches the spike before it grows.</p>
+<div class="why"><b>Direction matters.</b> Fitted the wrong way round, D1 would connect +3V3 straight to GND every time Q1 turns on: a short circuit. So the bar must face +3V3.</div>`,
+try:`<h4>Try it</h4><label class="row"><input type="checkbox" id="l6d" checked> D1 fitted</label><button type="button" id="l6b">Switch the motor off</button>
+<svg class="mini" id="l6g" viewBox="0 0 340 170"></svg><div class="read" id="l6r"></div>`,
+go(){const g=$('l6g');const draw=(anim)=>{const d=$('l6d').checked;
+ const y=v=>150-v*12;let pts=[[20,y(0.1)],[130,y(0.1)]];
+ if(d){pts.push([131,y(3.7)],[150,y(3.6)],[175,y(3.4)],[200,y(3.3)],[320,y(3.3)])}else{pts.push([131,y(11)],[138,y(9)],[146,y(5)],[156,y(3.9)],[170,y(3.2)],[185,y(3.4)],[200,y(3.3)],[320,y(3.3)])}
+ g.innerHTML=`<line x1="20" y1="${y(3.3)}" x2="330" y2="${y(3.3)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".4"/><text x="326" y="${y(3.3)-5}" text-anchor="end">3.3 V</text>
+ <line x1="130" y1="10" x2="130" y2="158" stroke="currentColor" opacity=".3"/><text x="134" y="164">switch-off</text><text x="20" y="164">motor on</text><text x="22" y="16">voltage at MOTOR_N</text>
+ ${d?'':`<text x="146" y="40" style="fill:var(--coral)">spike, far above 3.3 V (not to scale)</text>`}
+ <polyline id="l6p" points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${d?'#2f8cff':'var(--coral)'}" stroke-width="3" stroke-linejoin="round"/>`;
+ if(anim){const p=$('l6p'),L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.1s linear';p.style.strokeDashoffset=0}
+ $('l6r').className='read '+(d?'good':'bad');$('l6r').innerHTML=d?'With D1: the voltage only rises to about 3.7 V, and the coil current circles through D1 for a moment.':'Without D1: a sharp spike on <code>MOTOR_N</code> stresses Q1 and can disturb the XIAO.';};
+ $('l6d').onchange=()=>draw(true);
+ $('l6b').onclick=()=>{buzz(true);flows('mot');setTimeout(()=>{buzz(false);const d=$('l6d').checked;flows(...(d?['fly']:[]));draw(true);setTimeout(()=>flows(),1400)},600)};draw(false);flows();}},
+
+{s:'7 Sensors',t:'Measuring the back: three IMUs',a:'3 × Adafruit 4503 (LSM6DS3TR-C), off the board',b:`
+<h4>What it is</h4>
+<p>A small board with an <b>accelerometer</b> (measures acceleration along 3 axes) and a <b>gyroscope</b> (measures rotation speed around 3 axes): a "6-axis IMU".</p>
+<h4>How it measures tilt</h4>
+<p>When you sit still, the only acceleration the sensor feels is <b>gravity</b>, always pointing straight down. When the sensor tilts, gravity splits between its axes: some along x, the rest along z. From that split the program calculates the angle:</p>
+<p style="text-align:center"><b>tilt = atan2(a<sub>x</sub>, a<sub>z</sub>)</b></p>
+<p>The gyroscope helps smooth out quick movements (typing, turning). For slow sitting postures, the accelerometer alone already works well.</p>
+<h4>Why three, and why there</h4>
+<p>Following Moon et al. (2022): one sensor on the <b>sacrum</b> (the flat bone just above your waistband) as the reference for the pelvis, and two on the <b>lower back, left and right of the spine</b>.</p>
+<ul><li><b>Slouching</b> means your lower back rounds while your pelvis tips back, so the lower-back sensors tilt differently from the sacrum sensor. The program measures the <b>back curve = average(left, right) − sacrum</b>.</li>
+<li><b>Leaning forward with a straight back</b> tilts all three by the same amount. The difference stays about 0, so there's no false alarm. One sensor alone can't tell these two apart.</li>
+<li><b>Why two side sensors?</b> They sit on skin, which slides over the spine. Averaging two reduces that error, and if they suddenly disagree a lot, one has come loose.</li>
+<li>Sideways leaning shows up as a difference in the other axis (roll). Twisting can't be measured reliably, because these sensors have no magnetometer (compass).</li></ul>
+<h4>Why not use the XIAO's own IMU for posture?</h4>
+<p>The XIAO sits in the box on your waistband, so it only feels your hips. Instead it gets another job: detecting <b>walking</b>, so the device doesn't nag while you move.</p>
+<h4>The catch</h4>
+<p>All three sensors have the <b>same I²C address, 0x6A</b>. The board can be switched to 0x6B, but that gives only two different addresses for three sensors. Keep that in mind for step 9.</p>`,
+try:`<h4>Try it</h4><label for="l7a">Tilt the sensor: <b id="l7t"></b></label><input id="l7a" type="range" min="-60" max="60" value="20"><svg class="mini" id="l7g" viewBox="0 0 340 200"></svg><div class="read" id="l7r"></div>`,
+go(){const f=()=>{const th=+$('l7a').value,r=th*Math.PI/180,ax=Math.sin(r),az=Math.cos(r),c=[170,95],L=70;$('l7t').textContent=th+'°';
+ const ex=[Math.cos(r),Math.sin(r)],ez=[-Math.sin(r),Math.cos(r)];
+ $('l7g').innerHTML=`<g transform="rotate(${th} 170 95)"><rect x="130" y="80" width="80" height="30" rx="5" fill="var(--lav)"/><text x="170" y="100" text-anchor="middle" style="fill:#24101a">IMU</text>
+ <line x1="170" y1="95" x2="240" y2="95" stroke="currentColor" stroke-dasharray="3 3"/><text x="244" y="99">x</text><line x1="170" y1="95" x2="170" y2="165" stroke="currentColor" stroke-dasharray="3 3"/><text x="174" y="178">z</text></g>
+ <line x1="170" y1="95" x2="170" y2="${95+L}" stroke="var(--coral)" stroke-width="3"/><path d="M164 ${89+L}l6 10 6-10z" fill="var(--coral)"/><text x="160" y="${95+L+4}" text-anchor="end" style="fill:var(--coral)">gravity</text>
+ <line x1="170" y1="95" x2="${c[0]+ex[0]*L*ax}" y2="${c[1]+ex[1]*L*ax}" stroke="#2f8cff" stroke-width="3"/><line x1="170" y1="95" x2="${c[0]+ez[0]*L*az}" y2="${c[1]+ez[1]*L*az}" stroke="#2f8cff" stroke-width="3" opacity=".6"/>
+ <text x="12" y="20">a_x = ${ax.toFixed(2)} g</text><text x="12" y="38">a_z = ${az.toFixed(2)} g</text>`;
+ $('l7r').innerHTML=`atan2(${ax.toFixed(2)}, ${az.toFixed(2)}) = <b>${th}°</b>. The program gets the angle back from the two gravity parts (blue).`};$('l7a').oninput=f;f();flows();}},
+
+{s:'8 I²C + pull-ups',t:'Talking to sensors: the I²C bus, R4/R5 and J3',a:'R4, R5 4.7 kΩ · J3 4-pin connector',b:`
+<h4>What I²C is</h4>
+<p>A way for chips to talk over just two shared wires: <b>SCL</b> (clock: the XIAO ticks, each tick = one bit) and <b>SDA</b> (data). Every device has an <b>address</b>. The XIAO starts each conversation by sending an address, and only the device with that address answers. That's how many devices can share two wires.</p>
+<h4>Why it needs pull-up resistors</h4>
+<p>On I²C, devices can only pull a line <b>down</b> to 0 V. They never push it up. This is deliberate: if two devices talk at the same time, nothing gets short-circuited. But then something has to pull the lines back <b>up</b> to 3.3 V between bits. That's <b>R4 (SDA)</b> and <b>R5 (SCL)</b>, from each line to +3V3.</p>
+<div class="why"><b>Why 4.7 kΩ?</b> A smaller resistor pulls up faster, but more current flows whenever a device pulls the line low (3.3 V ÷ 4.7 kΩ ≈ 0.7 mA; the I²C standard allows 3 mA). A larger resistor pulls up more slowly, and the long cables make that worse, because each wire acts like a small capacitor that has to be filled. 4.7 kΩ at 100 kHz is the classic middle ground for cables. That's also why the program runs the bus at 100 kHz, not 400 kHz.</div>
+<h4>Why on your board?</h4>
+<p>I couldn't confirm that the XIAO or the mux board already has pull-ups on these lines. If one does, the resistors simply act in parallel (for example 4.7k with 10k gives about 3.2k), which is still fine. Missing pull-ups, on the other hand, mean nothing works.</p>
+<h4>J3</h4>
+<p>Four solder holes for the cut STEMMA QT cable to the mux: pin 1 GND (black), pin 2 3V3 (red), pin 3 SDA (blue), pin 4 SCL (yellow). It carries both power and data for the mux and all sensors.</p>
+<h4>If R4/R5 were missing</h4>
+<p>The lines never return to HIGH after a device pulls them down, so an I²C scan finds no device at all.</p>`,
+try:`<h4>Try it: the start of a message to address 0x6A</h4><label class="row"><input type="checkbox" id="l8p" checked> Pull-ups fitted</label>
+<label for="l8r">Pull-up value: <b id="l8rt"></b></label><input id="l8r" type="range" min="0" max="5" step="1" value="2"><svg class="mini" id="l8g" viewBox="0 0 340 150"></svg><div class="read" id="l8x"></div><p class="small" style="margin-top:6px">Assumes about 200 pF of cable and chip capacitance. That's an estimate, but it shows the trend.</p>`,
+go(){const Rs=[1,2.2,4.7,10,22,47];const f=()=>{const on=$('l8p').checked,R=Rs[+$('l8r').value];$('l8rt').textContent=R+' kΩ';
+ const tau=R*0.2, px=4; /* µs and px per µs */
+ const bits=[1,1,0,1,0,1,0];const wave=(seq,y0,h)=>{let p=[],lv=1,x=10;seq.forEach(b=>{for(let t=0;t<10;t+=.25){let v;if(!on)v=0;else if(b===0)v=0;else v=lv+(1-lv)*(1-Math.exp(-t/tau));p.push([x+t*px,y0-h*v])}lv=on&&b?(lv+(1-lv)*(1-Math.exp(-10/tau))):0;x+=10*px});return p.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')};
+ const scl=[];bits.forEach(()=>scl.push(0,1));const sclw=(()=>{let p=[],lv=1,x=10;scl.forEach(b=>{for(let t=0;t<5;t+=.25){let v=!on||b===0?0:lv+(1-lv)*(1-Math.exp(-t/tau));p.push([x+t*px,62-40*v])}lv=on&&b?lv+(1-lv)*(1-Math.exp(-5/tau)):0;x+=5*px});return p.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')})();
+ $('l8g').innerHTML=`<text x="4" y="14">SCL</text><polyline points="${sclw}" fill="none" stroke="#2f8cff" stroke-width="2"/><text x="4" y="86">SDA</text><polyline points="${wave(bits,136,40)}" fill="none" stroke="var(--coral)" stroke-width="2"/>`+bits.map((b,i)=>`<text x="${10+i*40+20}" y="148" text-anchor="middle">${b}</text>`).join('');
+ const tr=0.85*tau,cur=3.3/R,x=$('l8x');
+ if(!on){x.className='read bad';x.innerHTML='No pull-ups: nothing lifts the lines back to 3.3 V, so both stay LOW. No device answers.'}
+ else if(cur>3){x.className='read bad';x.innerHTML=`Rise time ≈ ${(tr*1000).toFixed(0)} ns, but ${cur.toFixed(1)} mA flows when a line is pulled low. That's more than the 3 mA I²C allows.`}
+ else if(tr>1){x.className='read bad';x.innerHTML=`Rise time ≈ ${tr.toFixed(1)} µs: too slow (100 kHz I²C allows 1 µs). The edges are rounded and bits get misread.`}
+ else{x.className='read good';x.innerHTML=`Rise time ≈ ${(tr*1000).toFixed(0)} ns (limit 1 µs), current when low ${cur.toFixed(2)} mA (limit 3 mA). Clean signal.`}};
+ $('l8p').onchange=f;$('l8r').oninput=f;f();flows('bus8');}},
+
+{s:'9 Mux',t:'Three sensors, one address: the mux PCA9546',a:'U4 Adafruit 5664 + cables, off the board',b:`
+<h4>The problem from step 7</h4>
+<p>All three sensors answer to 0x6A. If they all sat on the same two wires, the XIAO would ask "0x6A?" and three sensors would answer at once, and the data would be garbage.</p>
+<h4>What the mux does</h4>
+<p>The PCA9546 is an I²C <b>switch box</b> with its own address, <b>0x70</b>, and four outgoing channels. The XIAO writes <b>one byte</b> to 0x70, and each bit of that byte opens one channel (bit 0 = channel 0, bit 1 = channel 1, …). After that, the XIAO talks to 0x6A as usual, and only the sensor on the open channel hears it.</p>
+<h4>One reading round</h4>
+<ol style="padding-left:20px"><li>Write <code>0x01</code> to 0x70 → channel 0 open → read IMU 0</li><li>Write <code>0x02</code> → channel 1 → read IMU 1</li><li>Write <code>0x04</code> → channel 2 → read IMU 2</li><li>Write <code>0x00</code> → all channels closed (also before reading the XIAO's own IMU, to be safe)</li></ol>
+<p>This takes a few milliseconds, so the XIAO can repeat it 50 times per second.</p>
+<h4>A nice side effect</h4>
+<p>Each channel is its own section of bus. So the long 400 mm cables don't all load the same wires, which keeps the signals cleaner.</p>
+<h4>Why it isn't on your board</h4>
+<p>It's a ready-made Adafruit board with STEMMA QT sockets, so the sensor cables just plug in. Only the cable from J3 is cut and soldered.</p>
+<h4>If it weren't there</h4>
+<p>At most two sensors could work (0x6A and 0x6B). The three-sensor back curve from step 7 would be impossible.</p>`,
+try:`<h4>Try it</h4><div class="seg" id="l9c"><button type="button" data-c="0">Open channel 0</button><button type="button" data-c="1">Open channel 1</button><button type="button" data-c="2">Open channel 2</button><button type="button" data-c="x">No mux: just ask 0x6A</button></div><div class="read" id="l9r">Pick a channel.</div>`,
+go(){const f=c=>{$('l9c').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+ if(c==='x'){flows('bus','c0','c1','c2');['c0','c1','c2'].forEach(k=>$('f_'+k).classList.add('red'));act('s0','s1','s2');$('l9r').className='read bad';$('l9r').innerHTML='All three sensors answer to 0x6A at the same time, so the bits collide and the data is garbage.';return}
+ flows('bus','c'+c);act('s'+c,'c'+c);$('l9r').className='read good';$('l9r').innerHTML=`XIAO writes <code>0x0${1<<c}</code> (binary 0000 0${['001','010','100'][c]}) to 0x70. Only channel ${c} opens, and IMU ${c} answers at 0x6A.`};
+ $('l9c').onclick=e=>{const b=e.target.closest('button');if(b)f(b.dataset.c)};flows();act();this.stop=()=>act();}},
+
+{s:'10 Program',t:'Bringing it to life: the program loop',a:'no new parts: firmware',b:`
+<h4>What the XIAO does, 50 times per second</h4>
+<pre id="l10c"><span>setup: D0 = INPUT_PULLUP, D1 = OUTPUT (LOW)</span><span>       I²C on D4/D5 at 100 kHz, start all 3 IMUs</span><span>loop every 20 ms:</span><span>  if D0 is LOW → calibrate: store all 3 angles as "0"</span><span>  mux 0x01 → read IMU 0 (left)</span><span>  mux 0x02 → read IMU 1 (right)</span><span>  mux 0x04 → read IMU 2 (sacrum)</span><span>  mux 0x00 → read own IMU: walking?</span><span>  curve = avg(left, right) − sacrum   (vs. calibration)</span><span>  if curve > 12° and not walking: timer += 20 ms</span><span>  else: timer = 0</span><span>  if timer ≥ 25 s and last buzz > 30 s ago:</span><span>     motor on (D1 PWM) for 300 ms</span></pre>
+<h4>Why each number</h4>
+<ul><li><b>20 ms:</b> fast enough to follow your movements, slow enough to save battery.</li>
+<li><b>12°:</b> a starting value for "clearly bent", to be tuned in your evaluation. ISO 11226 classes a rounded lower back while sitting as "not recommended".</li>
+<li><b>25 s:</b> so a short reach for your bottle doesn't count. Only <i>staying</i> slouched counts.</li>
+<li><b>30 s pause after a buzz:</b> so it reminds you, but doesn't nag.</li>
+<li><b>Walking pause:</b> while you move, the back sensors shake and their tilt readings are unreliable. The XIAO's own IMU in the box notices the steps.</li></ul>
+<h4>Smoothing</h4>
+<p>Each new angle is mixed with the previous ones (a low-pass filter), so typing and small shifts don't cause jumps.</p>`,
+try:`<h4>Try it</h4><button type="button" id="l10b">Run one loop slowly</button><div class="read" id="l10r">Press to watch one pass through the loop.</div>`,
+go(){const seq=[[3,['g_btn'],[],'Check the button on D0.'],[4,['c0','s0','g_mux'],['bus','c0'],'Channel 0: read the left sensor.'],[5,['c1','s1','g_mux'],['bus','c1'],'Channel 1: read the right sensor.'],[6,['c2','s2','g_mux'],['bus','c2'],'Channel 2: read the sacrum sensor.'],[7,['g_xiao'],[],"Close the mux, then read the XIAO's own IMU: walking?"],[8,['g_xiao'],[],'Calculate the back curve.'],[9,['g_xiao'],[],'Curve 15° > 12°: the timer keeps running …'],[11,['g_drv'],['mot'],'… 25 s reached: buzz for 300 ms!']];
+ let tm;const lines=$('l10c').children;const run=()=>{clearTimeout(tm);let i=0;const st=()=>{[...lines].forEach(l=>l.classList.remove('on'));buzz(false);if(i>=seq.length){act();flows();$('l10r').textContent='Done. And then it starts over, 50 times per second.';return}
+ const [ln,ids,fl,msg]=seq[i];lines[ln].classList.add('on');if(ln===11)lines[12].classList.add('on');act(...ids);flows(...fl);if(ln===11)buzz(true);$('l10r').textContent=msg;i++;tm=setTimeout(st,1300)};st()};
+ $('l10b').onclick=run;this.stop=()=>{clearTimeout(tm);act();buzz(false)};flows();}},
+
+{s:'11 Big picture',t:'The whole system on one page',a:'everything',b:`
+<p>Every name in your schematic is one "net": all pins with the same name are connected. Here is what each net carries:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Net</th><th>Connects</th><th>What it carries</th></tr></thead><tbody>
+<tr><td>+3V3</td><td>XIAO 3V3, R4, R5, J3 pin 2, motor + (J4 pin 1), D1 bar</td><td>the steady 3.3 V supply</td></tr>
+<tr><td>GND</td><td>everything</td><td>the shared 0 V reference and return path</td></tr>
+<tr><td>D0_A0</td><td>XIAO D0, SW1</td><td>button signal (HIGH = not pressed)</td></tr>
+<tr><td>D1_A1</td><td>XIAO D1, R1</td><td>motor command (on/off/PWM)</td></tr>
+<tr><td>Gate</td><td>R1, R2, Q1 gate</td><td>the voltage that opens Q1</td></tr>
+<tr><td>MOTOR_N</td><td>Q1 drain, motor − (J4 pin 2), D1 triangle side</td><td>motor current on its way to Q1</td></tr>
+<tr><td>D4_SDA, D5_SCL</td><td>XIAO, R4/R5, J3 pins 3/4</td><td>I²C data and clock</td></tr>
+<tr><td>BAT_P</td><td>J5 pin 1, SW2 middle</td><td>battery plus, before the switch</td></tr>
+<tr><td>VB</td><td>SW2 pin 3, R3, D2 triangle side</td><td>battery plus, after the switch</td></tr>
+<tr><td>XBAT</td><td>R3, D2 bar, J6 pin 1 → XIAO BAT+</td><td>the XIAO's battery connection</td></tr>
+</tbody></table></div>
+<h4>What breaks without each part</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Without</th><th>Then</th></tr></thead><tbody>
+<tr><td>SW2</td><td>always on, battery runs empty and can be damaged</td></tr>
+<tr><td>R3</td><td>battery charged with 200 mA instead of ≤ 120 mA</td></tr>
+<tr><td>D2</td><td>voltage drops when the motor starts, so the XIAO resets</td></tr>
+<tr><td>SW1</td><td>no personal calibration, so false alarms</td></tr>
+<tr><td>Q1</td><td>the pin can't drive the 80 mA motor</td></tr>
+<tr><td>R1</td><td>current spikes on the pin and ringing on the gate</td></tr>
+<tr><td>R2</td><td>random buzzing while the XIAO starts or receives code</td></tr>
+<tr><td>D1</td><td>voltage spikes stress Q1 and disturb the XIAO</td></tr>
+<tr><td>R4/R5</td><td>I²C doesn't work at all</td></tr>
+<tr><td>Mux</td><td>only two of the three sensors usable</td></tr>
+<tr><td>3 sensors</td><td>can't tell slouching apart from leaning forward</td></tr>
+</tbody></table></div>
+<h4>Sources to name in your workbook</h4>
+<ul><li>Moon et al. 2022, "Extraction of Lumbar Spine Motion Using a 3-IMU Wearable Cluster", <i>Sensors</i> 23(1):182: sensor placement and measuring relative to the pelvis.</li><li>ISO 11226:2000, Table 1: a rounded lower back while sitting is "not recommended", and posture should vary.</li><li>The professor's Battery Limiter v1.0 notice (16.12.2026): the R3/D2 values and the charge-current calculation.</li></ul>`,
+go(){flows();}}
+];
+
+/* ---------- navigation ---------- */
+const nav=$('lnav'),art=$('lstep');let cur=0,live=null;
+nav.innerHTML=S.map((x,i)=>`<button type="button" data-i="${i}">${x.s}</button>`).join('');
+function show(i,scroll){
+ if(live&&live.stop)live.stop();
+ cur=i;const st=S[i],n=i+1;
+ nav.querySelectorAll('button').forEach((b,k)=>{b.toggleAttribute('aria-current',k===i);if(k===i)b.setAttribute('aria-current','step');b.classList.toggle('done',k<i)});
+ bd.querySelectorAll('.g').forEach(g=>{const s=+g.dataset.s,only=g.dataset.only;g.classList.remove('new','past','fut','act');
+  if(only&&+only!==n)g.classList.add('fut');else if(s>n)g.classList.add('fut');else if(s===n||n===11)g.classList.add(n===11?'_':'new');else g.classList.add('past')});
+ if(n===1)bd.querySelectorAll('.g[data-s="1"]').forEach(g=>g.classList.add('new'));
+ lever(true);press(false);buzz(false);act();
+ art.innerHTML=`<span class="adds">Adds: ${st.a}</span><h3>Step ${n}: ${st.t}</h3>${st.b}${st.try?'<div class="try">'+st.try+'</div>':''}
+ <div class="pager"><button type="button" class="ghost" id="lprev" ${i?'':'disabled style="visibility:hidden"'}>← Back</button><button type="button" id="lnext" ${i<S.length-1?'':'disabled style="visibility:hidden"'}>Next: ${S[i+1]?S[i+1].s.replace(/^\d+ /,''):''} →</button></div>`;
+ live={};st.go.call(live);
+ $('lprev').onclick=()=>show(cur-1,true);$('lnext').onclick=()=>show(cur+1,true);
+ if(scroll){const r=$('learn').querySelector('.lsplit').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)$('learn').querySelector('.lnav').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+}
+nav.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i,false)};
+show(0,false);
+}
+</script>
+
+<footer class="band"><div class="wrap">Illustrations are schematic, not exact CAD. Part numbers match the checked parts list from 19.12.2026.</div></footer>
+
+<script>
+{
+const P={
+ xiao:{n:"Seeed XIAO MG24 Sense",w:"Box, top layer",tag:"Brain",d:"Reads all sensors, runs the posture logic and drives the motor. Its own built-in IMU tells when you're walking, and it has Bluetooth for an optional phone app.",s:"21 × 17.8 mm",src:"TECO loan",pin:[]},
+ pcb:{n:"Add-on PCB",w:"Box, middle layer",tag:"You design this",d:"A 2-layer board you draw in KiCad. TECO has it made at JLCPCB. It carries the button, power switch, motor driver, battery circuit and the solder pads for the sensor cable.",s:"40 × 30 × 1.6 mm",src:"Gerber zip by 20.12.",pin:[]},
+ bat:{n:"LiPo battery Jauch LP402025JU",w:"Box, under the board",tag:"Energy",d:"3.7 V, 140 mAh. It charges from the XIAO's USB-C through the 10 Ω limiter, which keeps the current below the cell's 150 mA limit.",s:"25 × 20 × 4 mm",src:"TECO, at assembly",pin:[]},
+ mux:{n:"I²C multiplexer PCA9546",w:"Box, next to the battery",tag:"Switchboard",d:"All three back sensors share address 0x6A, so the mux gives each one its own channel. The XIAO selects channel 0, 1 or 2, then reads that sensor.",s:"25.3 × 20.3 mm",src:"Adafruit 5664",pin:[]},
+ motor:{n:"Coin vibration motor",w:"Box, pressed against the body",tag:"Output",d:"10 mm, 3 V coin motor. It buzzes for 300 ms when you've slouched too long, and once briefly to confirm a calibration.",s:"Ø10 × 2.0 mm",src:"VCLP1020B002L",pin:[]},
+ lid:{n:"Lid (3D printed)",w:"Box",tag:"Housing",d:"Has a hole over the calibrate button and the USB-C opening. The slide switch sticks out through a slot in the side wall.",s:"about 52 × 40 mm",src:"STL by 17.1.",pin:[]},
+ base:{n:"Base with belt clip (3D printed)",w:"Box",tag:"Housing",d:"Holds the battery and the mux in pockets. The sensor cables leave through a strain-relieved exit, and a clip holds it on the waistband.",s:"about 52 × 40 mm",src:"TECO prints it",pin:[]},
+ imu:{n:"3 × IMU breakout LSM6DS3TR-C",w:"Lower, middle and upper back",tag:"Sensors",d:"Each one measures the direction of gravity. When your back curves, that direction tilts, and the change from your calibrated posture is the slouch angle.",s:"about 25 × 18 mm each",src:"Adafruit 4503",pin:[]},
+ sw1:{n:"SW1 calibrate button",w:"Board, reached through the lid",tag:"Input",d:"Sit upright and press it. The XIAO saves every sensor's position as your good posture.",s:"6 × 6 × 3.1 mm",src:"Omron B3FS-1000P",pin:["D0","GND"]},
+ sw2:{n:"SW2 power switch",w:"Board edge",tag:"Power",d:"A slide switch in the battery line that turns the whole device off. Charging only happens while it's on.",s:"6.7 × 2.6 mm",src:"C&K PCM12SMTR",pin:["J5","R3"]},
+ q1:{n:"Q1 MOSFET",w:"Board",tag:"Motor driver",d:"An electronic switch. A XIAO pin can't power the motor directly (it needs about 80 mA), so D1 switches the MOSFET, and the MOSFET switches the motor.",s:"SOT-23",src:"DMN3042L-7 (TECO pool)",pin:["R1","GND","J4"]},
+ r1:{n:"R1 1 kΩ gate resistor",w:"Board",tag:"Motor driver",d:"Sits between the XIAO pin D1 and the MOSFET gate and limits the current spike when the gate switches.",s:"1206",src:"TECO pool",pin:["D1","Q1"]},
+ r2:{n:"R2 100 kΩ pull-down",w:"Board",tag:"Motor driver",d:"Holds the gate low so the motor stays off while the XIAO boots.",s:"1206",src:"TECO pool",pin:["Q1","GND"]},
+ d1:{n:"D1 flyback diode SS14",w:"Board, across the motor pads",tag:"Protection",d:"When the motor turns off it produces a voltage spike. This diode absorbs it so the MOSFET survives.",s:"SMA",src:"TECO pool",pin:["J4","3V3"]},
+ j4:{n:"J4 motor pads",w:"Board edge",tag:"Connector",d:"Two pads for the motor's wires. Pad 1 is +3.3 V; pad 2 goes to the MOSFET.",s:"2 pads",src:"part of the PCB",pin:["3V3","Q1"]},
+ j3:{n:"J3 sensor bus pads",w:"Board",tag:"Connector",d:"The cut end of a STEMMA QT cable is soldered here: black GND, red 3.3 V, blue SDA, yellow SCL. The plug end goes into the mux.",s:"4 pads",src:"part of the PCB",pin:["D4","D5","3V3","GND"]},
+ r3:{n:"R3 10 Ω charge limiter",w:"Board",tag:"Battery",d:"The XIAO charges at a fixed 200 mA, which is too much for this battery. This resistor keeps the current under about 120 mA.",s:"1206, 0.25 W",src:"RC1206FR-0710RL",pin:["SW2","J6"]},
+ d2:{n:"D2 bypass diode 1N5819HW",w:"Board, next to R3",tag:"Battery",d:"Lets the battery power the XIAO without going through R3, losing only about 0.3 V.",s:"SOD-123",src:"1N5819HW-7-F",pin:["SW2","J6"]},
+ j5:{n:"J5 battery pads",w:"Board edge",tag:"Connector",d:"The battery's wires are soldered here. The square pad is + (red).",s:"2 pads, 2 mm",src:"part of the PCB",pin:["SW2","GND"]},
+ j6:{n:"J6 XIAO battery pads",w:"Board, under the XIAO",tag:"Connector",d:"Two short wires go from here to the BAT+ and BAT− pads on the underside of the XIAO. Never connect the battery straight to the XIAO.",s:"2 pads",src:"part of the PCB",pin:["BAT"]},
+ r4:{n:"R4 4.7 kΩ SDA pull-up",w:"Board, on the SDA line",tag:"I²C",d:"I²C lines need a resistor that pulls them up to 3.3 V, or the bus doesn't work. The XIAO doesn't provide one on D4, and I couldn't confirm that the mux board has one, so your board brings its own.",s:"1206",src:"RC1206FR-074K7L",pin:["D4","3V3"]},
+ r5:{n:"R5 4.7 kΩ SCL pull-up",w:"Board, on the SCL line",tag:"I²C",d:"The same job as R4, for the clock line D5.",s:"1206",src:"RC1206FR-074K7L",pin:["D5","3V3"]},
+ c1:{n:"C1 10 µF (optional, not fitted)",w:"Board",tag:"Spare",d:"An empty footprint near the motor. Fit a capacitor only if the XIAO resets when the motor starts.",s:"1206",src:"not ordered",pin:["3V3","GND"]}
+};
+const S='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function card(el,id){const p=P[id];el.innerHTML=`<span class="tag">${esc(p.tag)}</span><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p><dl><dt>Where</dt><dd>${esc(p.w)}</dd><dt>Size</dt><dd>${esc(p.s)}</dd><dt>Part / source</dt><dd>${esc(p.src)}</dd></dl>`}
+
+/* ---------- hero scene ---------- */
+const sc=$('scene');
+sc.innerHTML=`<g id="body"></g><g id="boxg"><circle class="ripple" r="16" fill="none" stroke="#ff6a55" stroke-width="2"/><circle class="ripple r2" r="16" fill="none" stroke="#ff6a55" stroke-width="2"/><g class="boxBody"><rect id="boxRect" x="-18" y="-12" width="36" height="24" rx="6" fill="#f3ecf7" stroke-width="2.5"/><circle id="led" cx="9" cy="-4" r="2.4"/></g><text x="-24" y="34" text-anchor="end" fill="#f3ecf7" font-size="14" font-family="Inter">box on waistband</text></g>`;
+const body=$('body'),boxg=$('boxg');let lastKey='';
+const rad=d=>d*Math.PI/180;
+const ang=(s,h=0)=>[4+12*s+h,6+24*s+h,4+38*s+h,10+45*s+h];
+let baseS=.1, baseH=0, bent=false, tilt=[0,0,0], timer=0, cool=99, buzzUntil=0, simT=0;
+const H={x:290,y:330},L=[62,60,56];
+function geo(s,h){const a=ang(s,h);const p=[H];for(let i=0;i<3;i++){const q=p[i];p.push({x:q.x+L[i]*Math.sin(rad(a[i])),y:q.y-L[i]*Math.cos(rad(a[i]))})}return{a,p}}
+const off=(pt,a,d)=>({x:pt.x-Math.cos(rad(a))*d,y:pt.y-Math.sin(rad(a))*d});
+function drawScene(s,h,on,buzz){
+ const {a,p}=geo(s,h);
+ const fwd=p.map((q,i)=>off(q,a[Math.min(i,2)],-13));
+ const sh=fwd[3];
+ const n={x:p[3].x+22*Math.sin(rad(a[3])),y:p[3].y-22*Math.cos(rad(a[3]))};
+ const hd={x:n.x+24*Math.sin(rad(a[3])),y:n.y-24*Math.cos(rad(a[3]))};
+ const el={x:sh.x+28,y:sh.y+66};
+ const sens=[0,1,2].map(i=>{const m={x:(p[i].x+p[i+1].x)/2,y:(p[i].y+p[i+1].y)/2};return{...off(m,a[i],15),a:a[i]}});
+ const box=off({x:H.x,y:H.y-4},a[0],26);
+ const cab=sens.map(q=>`<path d="M${q.x} ${q.y} Q${q.x-26} ${(q.y+box.y)/2} ${box.x-6} ${box.y}" fill="none" stroke="#e9dff0" stroke-width="2" opacity=".75"/>`).join('');
+ const lab=['lower','middle','upper'];
+ const sTxt=sens.map((q,i)=>`<g transform="translate(${q.x} ${q.y}) rotate(${q.a})"><rect x="-9" y="-7" width="18" height="14" rx="3" fill="#15101a" stroke="${on&&bent&&i!==1?'#ff6a55':'#cdb9dc'}" stroke-width="2"/><circle r="2" cy="0" fill="${on?(bent&&i!==1?'#ff6a55':'#cdb9dc'):'#555'}"/></g><text x="${q.x-24}" y="${q.y+5}" text-anchor="end" fill="#f3ecf7" font-size="14" font-family="Inter">${lab[i]} ${on?Math.round(Math.abs(tilt[i]))+'°':'–'}</text>`).join('');
+ const key=[s,h,on,bent,tilt.map(Math.round)].join();
+ if(key!==lastKey){lastKey=key;body.innerHTML=`
+ <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2846"/><stop offset="1" stop-color="#2b1d33"/></linearGradient></defs>
+ <rect x="0" y="405" width="600" height="35" fill="url(#fl)"/>
+ <rect x="228" y="228" width="12" height="112" rx="6" fill="#47345a"/>
+ <rect x="238" y="334" width="110" height="13" rx="6" fill="#47345a"/>
+ <rect x="286" y="347" width="8" height="58" fill="#3d2c4c"/><rect x="250" y="400" width="80" height="6" rx="3" fill="#3d2c4c"/>
+ <rect x="450" y="282" width="150" height="10" rx="3" fill="#5b4670"/><rect x="580" y="292" width="8" height="113" fill="#4b3a5e"/>
+ <path d="M480 282 L540 282 L548 278 L488 278 Z" fill="#9b8aa8"/><path d="M540 280 L556 222 L560 223 L546 281 Z" fill="#cdb9dc"/>
+ <line x1="${H.x}" y1="${H.y}" x2="410" y2="336" stroke="#4d3d5c" stroke-width="44" stroke-linecap="round"/>
+ <line x1="410" y1="336" x2="414" y2="400" stroke="#4d3d5c" stroke-width="32" stroke-linecap="round"/>
+ <ellipse cx="428" cy="404" rx="24" ry="9" fill="#1a1220"/>
+ <polyline points="${fwd.map(q=>q.x+','+q.y).join(' ')}" fill="none" stroke="#cdb9dc" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+ <line x1="${p[3].x}" y1="${p[3].y}" x2="${n.x}" y2="${n.y}" stroke="#e2bfa3" stroke-width="20" stroke-linecap="round"/>
+ <circle cx="${hd.x}" cy="${hd.y}" r="27" fill="#e2bfa3"/>
+ <path d="M${hd.x-27} ${hd.y} A27 27 0 0 1 ${hd.x+20} ${hd.y-18} L${hd.x-4} ${hd.y-6} Z" fill="#3a2a2a" transform="rotate(${a[3]-10} ${hd.x} ${hd.y})"/>
+ <polyline points="${sh.x},${sh.y} ${el.x},${el.y} 486,276" fill="none" stroke="#b9a2ca" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+ ${cab}
+ ${sTxt}`;}
+ boxg.setAttribute('transform',`translate(${box.x} ${box.y})`);
+ boxg.classList.toggle('buzz',buzz);
+ $('boxRect').setAttribute('stroke',buzz?'#ff6a55':'#15101a');
+ $('led').setAttribute('fill',on?'#ff6a55':'#999');
+}
+const mt=$('meters');
+mt.innerHTML=`<div class="meter"><div class="lab"><span><b>Back curve</b> (upper − lower)</span><span id="mct">0°</span></div><div class="track"><div class="fill" id="mc"></div><div class="thr" style="left:40%"></div></div></div>`+['Upper back tilt','Middle back tilt','Lower back tilt'].map((t,i)=>`<div class="meter"><div class="lab"><span>${t}</span><span id="m${2-i}t">0°</span></div><div class="track"><div class="fill" id="m${2-i}"></div></div></div>`).join('');
+const posture=$('posture'),lean=$('lean'),pwr=$('pwr'),walk=$('walk'),st=$('state');
+let smooth=[0,0,0],last=performance.now();
+$('cal').addEventListener('click',()=>{if(!pwr.checked)return;baseS=posture.value/100;baseH=+lean.value;timer=0;buzzUntil=simT+1.2});
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000);last=now;const sdt=dt*5;simT+=sdt;cool+=sdt;
+ const s=posture.value/100,h=+lean.value,on=pwr.checked,a=ang(s,h),b=ang(baseS,baseH);
+ for(let i=0;i<3;i++){const target=a[i]-b[i];smooth[i]+=(target-smooth[i])*Math.min(1,dt*6)}
+ tilt=smooth.slice();
+ const curve=tilt[2]-tilt[0];bent=curve>12;
+ let label='Upright',cls='ok';
+ if(!on){timer=0;label='Off';cls=''}
+ else if(walk.checked){timer=0;label='Walking: alerts paused';cls=''}
+ else if(bent){timer+=sdt;label='Slouching: back is bent';cls=''}
+ else{timer=0;if(tilt[2]>10){label='Leaning, back straight: fine'}}
+ if(on&&timer>=25&&cool>30){buzzUntil=simT+2;cool=0;timer=0}
+ const buzz=on&&simT<buzzUntil;
+ if(buzz){label='Buzz! Sit up';cls='alert'}
+ st.textContent=label;st.className='state '+cls;
+ for(let i=0;i<3;i++){const f=$('m'+i),v=Math.abs(tilt[i]);f.style.width=(on?Math.min(100,v/60*100):0)+'%';$('m'+i+'t').textContent=on?Math.round(v)+'°':'–'}
+ const mc=$('mc');mc.style.width=(on?Math.min(100,Math.max(0,curve)/30*100):0)+'%';mc.className='fill'+(bent&&on?' hot':'');$('mct').textContent=on?Math.round(curve)+'°':'–';
+ $('tFill').style.width=Math.min(100,timer/25*100)+'%';$('tTxt').textContent=Math.floor(timer)+' / 25 s';
+ drawScene(s,h,on,buzz);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- exploded stack ---------- */
+const k=4.6,cx=250,cy=285;
+const pr=(x,y,z)=>[cx+(x-y)*.866*k,cy+(x+y)*.5*k-z*k];
+const pts=a=>a.map(q=>pr(...q).map(v=>v.toFixed(1)).join(',')).join(' ');
+function slab(x,y,z,w,d,h,c,op=1){
+ const t=[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+ const f=[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]];
+ const r=[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]];
+ return `<g opacity="${op}"><polygon class="face" points="${pts(f)}" fill="${c[1]}"/><polygon class="face" points="${pts(r)}" fill="${c[2]}"/><polygon class="face" points="${pts(t)}" fill="${c[0]}"/></g>`}
+function cyl(x,y,z,r,h,c){const [tx,ty]=pr(x,y,z+h),[bx,by]=pr(x,y,z);const rx=r*k*1.2247,ry=r*k*.7071;
+ return `<path class="face" d="M${tx-rx} ${ty} L${bx-rx} ${by} A${rx} ${ry} 0 0 0 ${bx+rx} ${by} L${tx+rx} ${ty} Z" fill="${c[1]}"/><ellipse class="face" cx="${tx}" cy="${ty}" rx="${rx}" ry="${ry}" fill="${c[0]}"/>`}
+const C={case:['#e4dcea','#c3b6cd','#a999b5'],pcb:['#23794d','#175536','#12452c'],blk:['#2a2a30','#17171b','#101013'],met:['#d7dde2','#a7b0b8','#8c959e'],bat:['#bfcad3','#8e9ba6','#77838e'],mux:['#26262c','#121216','#0c0c0f'],cor:['#ff8a78','#d8533f','#b84535'],gold:['#e6c25a','#b8952f','#9c7d22']};
+const layers=[
+ {id:'base',up:0,svg:slab(0,0,0,52,40,3,C.case,.95)+slab(0,0,3,1.5,40,14,C.case,.8)+slab(1.5,0,3,50.5,1.5,14,C.case,.8)+slab(-6,14,0,6,12,2,C.case,.95),lab:[52,40,2,'Base with belt clip',440]},
+ {id:'bat',up:34,svg:slab(3,4,3,25,20,4,C.bat)+`<polyline points="${pts([[5,4,7],[5,1,9],[10,-1,12]])}" fill="none" stroke="#d33" stroke-width="2"/>`,lab:[28,24,5,'LiPo battery',300]},
+ {id:'mux',up:34,svg:slab(30,6,3,20.3,25.3,1.6,C.mux)+[0,1,2,3].map(i=>slab(30+i*5,29.5,4.6,3.5,2,1.5,C.met)).join('')+slab(33,4.5,4.6,4,2,1.5,C.met),lab:[50,31,5,'Multiplexer',336]},
+ {id:'motor',up:34,svg:cyl(44,36,3,5,2,C.met),lab:[49,40,4,'Vibration motor',372]},
+ {id:'pcb',up:84,svg:slab(5,5,10,40,30,1.6,C.pcb)+slab(29,6.5,11.6,6,6,3.1,C.blk)+cyl(32,9.5,14.7,1.5,.6,['#888','#666'])+slab(9,33.2,11.6,6.7,2.6,1.4,C.met)+slab(11.5,35.8,11.8,1.2,1.2,1.0,C.blk)+slab(35,19,11.6,2.9,1.3,1,C.blk)+slab(28,19,11.6,3.2,1.6,.6,C.blk)+slab(28,22,11.6,3.2,1.6,.6,C.blk)+slab(35,24,11.6,4.3,2.6,2,C.blk)+slab(15,26,11.6,3.2,1.6,.6,C.blk)+slab(15,29,11.6,2.7,1.6,1.1,C.blk)+[0,1,2,3].map(i=>slab(30+i*2.54,31.6,11.6,1.6,1.6,.2,C.gold)).join('')+slab(6.5,7,11.6,1.6,18,2.9,C.blk)+slab(21.7,7,11.6,1.6,18,2.9,C.blk),lab:[45,35,11,'Add-on PCB',244]},
+ {id:'xiao',up:124,svg:slab(6,6,14.5,17.8,21,1.2,C.blk)+slab(8.5,10,15.7,12,11,1.6,C.met)+slab(10.5,4.5,15.7,8.8,7,3.2,C.met),lab:[24,27,15,'XIAO MG24 Sense',178]},
+ {id:'lid',up:174,svg:slab(0,0,20,52,40,2.5,C.case,.6),lab:[52,40,22,'Lid',112]}
+];
+const stk=$('stack');let exploded=true;
+stk.innerHTML=layers.map(l=>{const [lx,ly]=pr(l.lab[0],l.lab[1],l.lab[2]);const tx=480,yy=l.lab[4]+l.up;
+ return `<g class="layer pick" data-id="${l.id}" data-up="${l.up}" tabindex="0" role="button" aria-label="${esc(P[l.id].n)}">${l.svg}<line class="lbl" x1="${lx+4}" y1="${ly}" x2="${tx-6}" y2="${yy}" stroke="var(--mute)" stroke-width="1"/><text class="lbl" x="${tx}" y="${yy+4}">${esc(l.lab[3])}</text></g>`}).join('')
+ +`<g class="layer" data-up="34"><path d="M${pr(40,31,4.5).join(' ')} C${pr(45,48,4).join(' ')} ${pr(55,52,3).join(' ')} ${pr(70,60,2).join(' ')}" fill="none" stroke="#3d7be0" stroke-width="2.5"/><path d="M${pr(35,31,4.5).join(' ')} C${pr(38,50,4).join(' ')} ${pr(50,58,3).join(' ')} ${pr(62,66,2).join(' ')}" fill="none" stroke="#3d7be0" stroke-width="2.5"/><path d="M${pr(45,31,4.5).join(' ')} C${pr(52,46,4).join(' ')} ${pr(64,50,3).join(' ')} ${pr(78,55,2).join(' ')}" fill="none" stroke="#3d7be0" stroke-width="2.5"/><text class="lbl" x="${pr(70,60,2)[0]+8}" y="${pr(70,60,2)[1]+16}">to the 3 back sensors</text></g>`;
+function setExplode(e){exploded=e;stk.classList.toggle('collapsed',!e);stk.querySelectorAll('.layer').forEach(g=>{g.style.transform=`translateY(${e?-g.dataset.up:0}px)`});$('explode').textContent=e?'Close the box':'Open the box'}
+setExplode(true);
+$('explode').addEventListener('click',()=>setExplode(!exploded));
+const info1=$('info1');
+function sel1(id){stk.querySelectorAll('.pick').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));card(info1,id)}
+stk.addEventListener('click',e=>{const g=e.target.closest('.pick');if(g)sel1(g.dataset.id)});
+stk.addEventListener('keydown',e=>{const g=e.target.closest('.pick');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel1(g.dataset.id)}});
+sel1('pcb');
+
+/* ---------- PCB top view ---------- */
+const pc=$('pcb');const m=v=>20+v*10;
+const left=['D0','D1','D2','D3','D4','D5','D6'],right=['5V','GND','3V3','D10','D9','D8','D7'];
+const pad={};left.forEach((n,i)=>pad[n]=[m(2.28),m(2.88+2.54*i)]);right.forEach((n,i)=>pad[n]=[m(17.52),m(2.88+2.54*i)]);
+pad.BAT=[m(9.9),m(11)];
+const parts={
+ sw1:{x:24,y:1.5,w:6,h:6,f:'#2a2a30',t:'SW1',sp:[[23.3,2.6],[23.3,6.4],[30.7,2.6],[30.7,6.4]]},
+ r1:{x:23,y:10,w:3.2,h:1.6,f:'#2a2a30',t:'R1',up:1},
+ r2:{x:23,y:13,w:3.2,h:1.6,f:'#2a2a30',t:'R2'},
+ q1:{x:28.5,y:9.6,w:2.9,h:2.6,f:'#2a2a30',t:'Q1'},
+ d1:{x:32.5,y:14.5,w:4.3,h:2.6,f:'#2a2a30',t:'D1'},
+ j4:{x:35.8,y:8.6,w:2.6,h:5.4,f:'none',t:'J4',pads:[[37.1,10],[37.1,12.6]]},
+ c1:{x:34.3,y:18.5,w:3.2,h:1.6,f:'none',t:'C1',dash:1},
+ r4:{x:22.5,y:20.8,w:3.2,h:1.6,f:'#2a2a30',t:'R4'},
+ r5:{x:21.5,y:26.6,w:3.2,h:1.6,f:'#2a2a30',t:'R5'},
+ j3:{x:25,y:26.4,w:9.6,h:2.2,f:'none',t:'J3',pads:[[33.62,27.5],[31.08,27.5],[28.54,27.5],[26,27.5]]},
+ j5:{x:1.4,y:22.3,w:2.6,h:5.6,f:'none',t:'J5',pads:[[2.7,23.7],[2.7,26.5]]},
+ sw2:{x:6,y:27.4,w:6.7,h:2.6,f:'#c9d0d6',t:'SW2'},
+ r3:{x:12.5,y:22.6,w:3.2,h:1.6,f:'#2a2a30',t:'R3',up:1},
+ d2:{x:12.5,y:25.4,w:2.7,h:1.6,f:'#2a2a30',t:'D2'},
+ j6:{x:15.5,y:22.3,w:2.6,h:5.6,f:'none',t:'J6',pads:[[16.8,23.7],[16.8,26.5]]}
+};
+// example routing, coordinates in mm; w = width in px (0.25 mm signal = 3, 0.5 mm power = 5)
+const TOP=[
+ [3,[[2.28,2.88],[3.5,4.15],[21.8,4.15],[23.3,2.6]]],
+ [3,[[2.28,5.42],[3.5,6.69],[21.5,6.69],[21.5,10.8],[23.4,10.8]]],
+ [3,[[25.8,10.8],[27.5,10.8],[27.5,11.8],[28.9,11.8]]],[3,[[25.8,13.8],[27.5,13.8],[27.5,11.8]]],
+ [5,[[29.95,9.9],[29.95,8.6],[34,8.6],[34,12.6],[37.1,12.6]]],[5,[[36.3,15.8],[37.1,15.8],[37.1,12.6]]],
+ [3,[[2.28,13.04],[3.5,14.31],[20.5,14.31],[20.5,23.5],[28.54,23.5],[28.54,27.5]]],
+ [3,[[2.28,15.58],[3.5,16.85],[19,16.85],[19,25.5],[26,25.5],[26,27.5]]],
+ [3,[[20.5,21.6],[22.9,21.6]]],[3,[[21.9,25.5],[21.9,27.4]]],
+ [5,[[2.7,23.7],[9.35,23.7],[9.35,27.4]]],
+ [5,[[11.1,27.4],[11.1,23.4],[12.9,23.4]]],[5,[[11.1,26.2],[12.9,26.2]]],
+ [5,[[15.3,23.4],[16.8,23.7]]],[5,[[14.9,26.2],[15.6,26.2],[15.6,23.5]]],
+ [3,[[30.7,6.4],[31.8,6.4]]],[3,[[23.4,13.8],[22.4,13.8]]],[3,[[31,11.8],[31,13.3]]],
+ [3,[[37.1,19.3],[38.3,19.3]]],[5,[[34.7,19.3],[33.6,19.3]]],[5,[[33,15.8],[31.8,15.8]]],
+ [3,[[25.3,21.6],[26.4,21.6]]],[3,[[24.3,27.4],[24.3,28.9]]]
+];
+const BOT=[
+ [5,[[17.52,7.96],[32.8,7.96],[32.8,10],[37.1,10]]],
+ [5,[[32.8,10],[32.8,14.4],[31.8,15.8],[31.8,17.6],[33.6,19.3]]],
+ [5,[[31.8,17.6],[30,19.5],[30,26],[31.08,27.5]]],
+ [5,[[30,21.6],[26.4,21.6],[24.3,23.5],[24.3,28.9]]]
+];
+const VIAS=[[31.8,6.4],[22.4,13.8],[31,13.3],[38.3,19.3],[33.6,19.3],[31.8,15.8],[26.4,21.6],[24.3,28.9]];
+const pl=(w,c,pts,dash)=>`<polyline points="${pts.map(([x,y])=>m(x)+','+m(y)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash?' stroke-dasharray="1 0"':''}/>`;
+const ctr=id=>{const q=parts[id];return[m(q.x+q.w/2),m(q.y+q.h/2)]};
+const target=n=>pad[n]||(parts[n.toLowerCase()]?ctr(n.toLowerCase()):null);
+let pcbSvg=`<rect x="20" y="20" width="400" height="300" rx="8" fill="#1f7148"/>
+<g id="cu">${BOT.map(([w,p])=>pl(w,'#4ea3ff',p)).join('')}${TOP.map(([w,p])=>pl(w,'#f08a4b',p)).join('')}${VIAS.map(([x,y])=>`<circle cx="${m(x)}" cy="${m(y)}" r="4.5" fill="#e6c25a"/><circle cx="${m(x)}" cy="${m(y)}" r="1.8" fill="#123"/>`).join('')}</g>
+<rect x="${m(1)}" y="${m(0)}" width="178" height="210" fill="#ffffff0c" stroke="#e8f5ec" stroke-dasharray="6 5" stroke-width="1.5"/>
+<rect x="${m(3.4)}" y="${m(17.4)}" width="130" height="36" fill="#0f3a25" stroke="#e8f5ec66" stroke-dasharray="3 3"/>
+<text x="${m(9.9)}" y="${m(19.6)}" text-anchor="middle" fill="#cfe9d9" font-size="13" font-family="Inter">antenna: keep clear</text>
+<rect x="${m(6)}" y="14" width="80" height="12" rx="4" fill="#c9d0d6"/>
+<text x="${m(9.9)}" y="${m(9.6)}" text-anchor="middle" fill="#e8f5ec" font-size="14" font-family="Inter">XIAO</text>
+<text x="${m(9.9)}" y="${m(11.2)}" text-anchor="middle" fill="#cfe9d9" font-size="13" font-family="Inter">(BAT pads</text><text x="${m(9.9)}" y="${m(12.5)}" text-anchor="middle" fill="#cfe9d9" font-size="13" font-family="Inter">below)</text>
+<text x="${m(9.9)}" y="${m(-0.6)}" text-anchor="middle" fill="var(--mute)" font-size="13" font-family="Inter">USB-C edge</text>
+<g id="nets"></g>`;
+pcbSvg+=Object.entries(pad).filter(([n])=>n!=='BAT').map(([n,[x,y]])=>`<circle cx="${x}" cy="${y}" r="8" fill="#e6c25a"/><circle cx="${x}" cy="${y}" r="3" fill="#1f7148"/><text x="${x+(x<100?12:-12)}" y="${y+4}" text-anchor="${x<100?'start':'end'}" fill="#e8f5ec" font-size="13" font-family="Inter">${n}</text>`).join('');
+pcbSvg+=Object.entries(parts).map(([id,q])=>`<g class="pick" data-id="${id}" tabindex="0" role="button" aria-label="${esc(P[id].n)}">
+${(q.sp||[]).map(([x,y])=>`<rect x="${m(x)-6}" y="${m(y)-5}" width="12" height="10" fill="#c9cdd2"/>`).join('')}
+<rect class="face" x="${m(q.x)}" y="${m(q.y)}" width="${q.w*10}" height="${q.h*10}" rx="3" fill="${q.f==='none'?'#ffffff12':q.f}" stroke="${q.dash?'#e8f5ec':'#e8f5ec55'}" ${q.dash?'stroke-dasharray="4 3"':''}/>
+${(q.pads||[]).map(([x,y],i)=>i===0?`<rect x="${m(x)-8}" y="${m(y)-8}" width="16" height="16" fill="#e6c25a"/>`:`<circle cx="${m(x)}" cy="${m(y)}" r="8" fill="#e6c25a"/>`).join('')}
+<text x="${m(q.x+q.w/2)}" y="${q.pads||q.up||id==='sw2'?m(q.y)-5:m(q.y+q.h)+15}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="600" font-family="Inter">${q.t}</text></g>`).join('');
+pcbSvg+=`<text x="${m(39.5)}" y="${m(3.3)}" text-anchor="end" fill="#ffffff" font-size="13" font-family="Inter">your name</text><text x="${m(39.5)}" y="${m(4.9)}" text-anchor="end" fill="#ffffff" font-size="13" font-family="Inter">Matr.-Nr.</text>
+<path d="M${m(9.4)} ${m(30)} v10" stroke="var(--mute)"/><text x="${m(13.4)}" y="338" fill="var(--mute)" font-size="13" font-family="Inter">switch sticks out here</text>`;
+pc.innerHTML=pcbSvg;
+const nets=pc.querySelector('#nets'),cu=pc.querySelector('#cu'),info2=$('info2'),chips=$('chips');
+let showCu=true,cur='q1';
+chips.innerHTML=Object.keys(parts).map(id=>`<button type="button" data-id="${id}" aria-pressed="false">${parts[id].t}</button>`).join('');
+function sel2(id){
+ cur=id;
+ pc.querySelectorAll('.pick').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));
+ chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+ const [x0,y0]=ctr(id);
+ nets.innerHTML=showCu?'':(P[id].pin||[]).map(n=>{const t=target(n);return t?`<line x1="${x0}" y1="${y0}" x2="${t[0]}" y2="${t[1]}" stroke="#ff6a55" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>`:''}).join('');
+ card(info2,id);
+}
+function setCu(v){showCu=v;cu.style.display=v?'':'none';$('cuBtn').textContent=v?'Show connection lines instead':'Show copper traces';sel2(cur)}
+$('cuBtn').addEventListener('click',()=>setCu(!showCu));
+pc.addEventListener('click',e=>{const g=e.target.closest('.pick');if(g)sel2(g.dataset.id)});
+pc.addEventListener('keydown',e=>{const g=e.target.closest('.pick');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel2(g.dataset.id)}});
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)sel2(b.dataset.id)});
+setCu(true);
+
+/* ---------- BOM + timeline ---------- */
+const kic=[
+ ['J1','XIAO left row','(already in starter)','Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical','D0_A0 … D6_TX','starter project'],
+ ['J2','XIAO right row','(already in starter)','Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical','VBUS, GND, +3V3, D10 … D7','starter project'],
+ ['SW1','B3FS-1000P (calibrate)','Switch:SW_Push','Button_Switch_SMD:SW_SPST_Omron_B3FS-100xP','1 → D0_A0 · 2 → GND','order No. 14'],
+ ['SW2','PCM12SMTR (power on/off)','Switch:SW_SPDT','Button_Switch_SMD:SW_SPDT_PCM12','2 (middle) → BAT_P · 3 → VB · 1 → no-connect','order No. 15'],
+ ['Q1','DMN3042L-7','Transistor_FET:AO3400A','Package_TO_SOT_SMD:SOT-23','G → GATE · S → GND · D → MOTOR_N','TECO pool No. 65'],
+ ['R1','1k','Device:R','Resistor_SMD:R_1206_3216Metric','D1_A1 ↔ GATE','TECO pool No. 67'],
+ ['R2','100k','Device:R','Resistor_SMD:R_1206_3216Metric','GATE ↔ GND','TECO pool No. 68'],
+ ['D1','SS14 (flyback)','Diode:SS14','Diode_SMD:D_SMA','K (band) → +3V3 · A → MOTOR_N','TECO pool No. 66'],
+ ['J4','Motor (2 wires)','Connector_Generic:Conn_01x02','Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical','1 → +3V3 · 2 → MOTOR_N','pads only'],
+ ['R4','4.7k (SDA pull-up)','Device:R','Resistor_SMD:R_1206_3216Metric','D4_SDA ↔ +3V3','new in parts list'],
+ ['R5','4.7k (SCL pull-up)','Device:R','Resistor_SMD:R_1206_3216Metric','D5_SCL ↔ +3V3','new in parts list'],
+ ['J3','I²C to the mux (cut QT cable)','Connector_Generic:Conn_01x04','Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical','1 → GND · 2 → +3V3 · 3 → D4_SDA · 4 → D5_SCL','pads only'],
+ ['J5','Battery (red = pin 1)','Connector_Generic:Conn_01x02','Connector_PinHeader_2.00mm:PinHeader_1x02_P2.00mm_Vertical','1 → BAT_P · 2 → GND','pads only'],
+ ['R3','10R 0.25 W (charge limiter)','Device:R','Resistor_SMD:R_1206_3216Metric','VB ↔ XBAT','new in parts list'],
+ ['D2','1N5819HW (bypass)','Device:D_Schottky','Diode_SMD:D_SOD-123','A → VB · K (band) → XBAT','new in parts list'],
+ ['J6','Wires to XIAO BAT+ / BAT−','Connector_Generic:Conn_01x02','Connector_PinHeader_2.00mm:PinHeader_1x02_P2.00mm_Vertical','1 → XBAT · 2 → GND','pads only'],
+ ['C1','10µF (do not populate)','Device:C','Capacitor_SMD:C_1206_3216Metric','+3V3 ↔ GND','not ordered']
+];
+$('kic').innerHTML=kic.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const offb=[
+ ['XIAO MG24 Sense','Plugs onto J1/J2 with its pin headers','1'],
+ ['IMU LSM6DS3TR-C (Adafruit 4503)','QT cable into the mux, channel 0 / 1 / 2','3'],
+ ['PCA9546 mux (Adafruit 5664)','Its input port gets the QT cable whose cut end is soldered to J3','1'],
+ ['QT cables 200 mm / 400 mm','One cut for J3, the others mux → sensors','2 + 2'],
+ ['Coin motor VCLP1020B002L','Its two wires are soldered into J4','1'],
+ ['LiPo Jauch LP402025JU','Its wires are soldered into J5','1'],
+ ['3D-printed case','Holds everything; the STL is due 17.1.','1']
+];
+$('off').innerHTML=offb.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+/* ---------- outside views ---------- */
+const F={
+ btn:{t:'Calibrate button (SW1)',tag:'Input',w:'A printed cap sits in a hole in the lid, right above SW1. Press it while sitting upright to save your good posture.',k:'SW1 · Switch:SW_Push · Button_Switch_SMD:SW_SPST_Omron_B3FS-100xP',c:'Hole about 6–7 mm. The B3FS is only 3.1 mm tall, so the cap needs a stem that reaches down to its plunger; measure the gap in the STEP export.',try:'Click the cap: the figure at the top calibrates.'},
+ led:{t:'LED window',tag:'Light',w:'Your board has no extra LED. The XIAO\'s own LEDs (the user LED and the charge LED) shine through a small window or a very thin wall. The diodes D1 and D2 are not lights; they stay hidden inside.',k:'Nothing to draw: the LEDs are on the XIAO.',c:'Find the LED positions on your XIAO and put a 3 × 2 mm window, or a 0.6 mm thin spot, above them.',try:'It glows when the power switch is on.'},
+ usb:{t:'USB-C opening',tag:'Charging',w:'For charging the battery and uploading code. The XIAO\'s USB-C must line up exactly with this opening.',k:'Nothing to draw, but keep the board\'s USB-C edge free (starter rule).',c:'About 12 × 7 mm, so a cable plug fits, not just the socket.',try:''},
+ sw:{t:'Power switch (SW2)',tag:'Power',w:'The little lever of the slide switch sticks out through a slot in the side wall. Slide it to turn the device on or off. It only charges while on.',k:'SW2 · Switch:SW_SPDT · Button_Switch_SMD:SW_SPDT_PCM12. Place it on the board edge, with the lever pointing over the edge.',c:'Slot about 4 × 2 mm; the lever travels 1.5 mm.',try:'Click the lever: the figure at the top turns off and on.'},
+ cable:{t:'Sensor cable exit',tag:'Cables',w:'The three cables to your back sensors leave the box here. Inside, they plug into the mux.',k:'Nothing to draw: the cables go into the mux, and the mux is connected to J3.',c:'Rounded slot about 8 × 3.5 mm, with a strain relief (a printed clamp or a knot inside) so a pull doesn\'t tear the plugs out.',try:''},
+ clip:{t:'Belt clip',tag:'Wearing',w:'Slides over your waistband at the back, so the box sits right below the lower-back sensor.',k:'Nothing in KiCad.',c:'Print it as part of the base, 1.5–2 mm thick, with a small gap for the waistband fabric.',try:''},
+ motor:{t:'Motor spot',tag:'Output',w:'The coin motor is glued to the inside of the floor here. A thin floor lets you feel the buzz on your back.',k:'The motor\'s two wires go into J4.',c:'A 10.5 mm pocket with a floor about 1 mm thick.',try:''},
+ name:{t:'Name and matriculation number',tag:'Label',w:'Embossed on the lid, and also on the PCB silkscreen (a course rule for the board).',k:'Silkscreen text on the PCB, at least 1 mm high.',c:'Raised or engraved text, at least 0.6 mm deep.',try:''}
+};
+const info0=$('info0');
+function feat(id){const f=F[id];info0.innerHTML=`<span class="tag">${esc(f.tag)}</span><h3>${esc(f.t)}</h3><p>${esc(f.w)}</p><dl><dt>KiCad</dt><dd>${esc(f.k)}</dd><dt>In the case</dt><dd>${esc(f.c)}</dd></dl>${f.try?`<p class="small" style="margin-top:12px">${esc(f.try)}</p>`:''}`;
+ document.querySelectorAll('.hot2').forEach(g=>g.classList.toggle('sel',g.dataset.f===id))}
+const W=52,D=34,Hh=20,K=7;
+const caseRect=(w,h,y0=40)=>`<rect class="" x="30" y="${y0}" width="${w*K}" height="${h*K}" rx="14" fill="#e4dcea" stroke="#a999b5" stroke-width="2"/>`;
+const hs=(id,inner)=>`<g class="hot2" data-f="${id}" tabindex="0" role="button" aria-label="${esc(F[id].t)}">${inner}</g>`;
+const X=x=>30+x*K,Y=y=>40+y*K;
+// top
+$('vTop').innerHTML=caseRect(W,D)+
+ `<g id="xr" style="display:none">
+  <rect x="${X(1.6)}" y="${Y(1.6)}" width="${40*K}" height="${30*K}" rx="4" fill="#1f7148" opacity=".35"/>
+  <rect x="${X(2.6)}" y="${Y(1.6)}" width="${17.8*K}" height="${21*K}" fill="#15101a" opacity=".35"/>
+  <text class="vtxt" x="${X(11.5)}" y="${Y(13)}" text-anchor="middle">XIAO</text>
+  <rect x="${X(25.6)}" y="${Y(3.1)}" width="${6*K}" height="${6*K}" fill="none" stroke="#1f7148" stroke-width="2" stroke-dasharray="4 3"/>
+  <rect x="${X(7.6)}" y="${Y(29)}" width="${6.7*K}" height="${2.6*K}" fill="none" stroke="#1f7148" stroke-width="2" stroke-dasharray="4 3"/>
+  <text class="vtxt" x="${X(36)}" y="${Y(25)}">add-on PCB</text></g>`+
+ hs('led',`<rect class="hl" id="ledw" x="${X(14.5)}" y="${Y(3)}" width="${3*K}" height="${2*K}" rx="3" fill="#7a6a86" stroke="#a999b5"/><text class="vtxt" x="${X(18.5)}" y="${Y(4.6)}">LED</text>`)+
+ hs('btn',`<circle cx="${X(28.6)}" cy="${Y(6.1)}" r="${3.4*K}" fill="#a999b5"/><circle class="hl" cx="${X(28.6)}" cy="${Y(6.1)}" r="${2.8*K}" fill="#6b5a78" stroke="#4d3d5c"/><circle cx="${X(27.8)}" cy="${Y(5.3)}" r="${1*K}" fill="#8d7b9b"/><text class="vtxt" x="${X(28.6)}" y="${Y(11.9)}" text-anchor="middle">calibrate</text>`)+
+ hs('usb',`<rect class="hl" x="${X(5.5)}" y="${Y(0)-5}" width="${12*K}" height="8" rx="3" fill="#2a2130"/><text class="vtxt" x="${X(11.5)}" y="${Y(0)-12}" text-anchor="middle">USB-C</text>`)+
+ hs('sw',`<rect class="hl" x="${X(10.4)}" y="${Y(D)}" width="${1.2*K}" height="${1.5*K}" rx="2" fill="#c9d0d6" stroke="#8c959e"/><text class="vtxt" x="${X(11)}" y="${Y(D)+30}" text-anchor="middle">switch</text>`)+
+ hs('cable',`<rect class="hl" x="${X(42)}" y="${Y(D)-4}" width="${8*K}" height="8" rx="4" fill="#2a2130"/>${[43.5,46,48.5].map(x=>`<line x1="${X(x)}" y1="${Y(D)}" x2="${X(x)+(x-46)*3}" y2="${Y(D)+30}" stroke="#3d7be0" stroke-width="5" stroke-linecap="round"/>`).join('')}<text class="vtxt" x="${X(37)}" y="${Y(D)+30}" text-anchor="end">to back sensors</text>`)+
+ hs('name',`<text class="hl" x="${X(36)}" y="${Y(28)}" text-anchor="middle" fill="#a999b5" stroke="none" font-family="Sora,sans-serif" font-size="15" font-weight="700">NAME · MATR.-NR.</text>`);
+// switch side (seen from outside, normal x)
+const Z=z=>40+(Hh-z)*K;
+$('vSw').innerHTML=caseRect(W,Hh)+`<line x1="30" y1="${Z(17)}" x2="${X(W)}" y2="${Z(17)}" stroke="#a999b5" stroke-width="1.5"/><text class="vtxt" x="${X(W)-10}" y="${Z(17)+20}" text-anchor="end">lid seam</text>`+
+ hs('sw',`<rect class="hl" x="${X(8.5)}" y="${Z(11.2)}" width="${5*K}" height="${2.6*K}" rx="4" fill="#2a2130"/><rect id="lever" x="${X(9.2)}" y="${Z(10.9)}" width="${1.6*K}" height="${2*K}" rx="2" fill="#c9d0d6" style="transition:transform .2s"/><text id="swTxt" class="vtxt" x="${X(11)}" y="${Z(11.2)-8}" text-anchor="middle">ON</text>`)+
+ hs('cable',`<rect class="hl" x="${X(42)}" y="${Z(6.75)}" width="${8*K}" height="${3.5*K}" rx="12" fill="#2a2130"/>${[43.8,46,48.2].map(x=>`<circle cx="${X(x)}" cy="${Z(5)}" r="5" fill="#3d7be0"/>`).join('')}<text class="vtxt" x="${X(46)}" y="${Z(0)+22}" text-anchor="middle">cable exit</text>`);
+// usb side (seen from outside, mirrored x)
+const Xm=x=>30+(W-x)*K;
+$('vUsb').innerHTML=caseRect(W,Hh)+`<line x1="30" y1="${Z(17)}" x2="${X(W)}" y2="${Z(17)}" stroke="#a999b5" stroke-width="1.5"/>`+
+ hs('usb',`<rect class="hl" x="${Xm(11.5)-6*K}" y="${Z(17.75)}" width="${12*K}" height="${6.5*K}" rx="18" fill="#2a2130"/><rect x="${Xm(11.5)-4.5*K}" y="${Z(15.6)}" width="${9*K}" height="${3.2*K}" rx="10" fill="#c9d0d6"/><rect x="${Xm(11.5)-3*K}" y="${Z(14.6)}" width="${6*K}" height="${1.2*K}" rx="3" fill="#2a2130"/><text class="vtxt" x="${Xm(11.5)}" y="${Z(0)+22}" text-anchor="middle">USB-C opening</text>`)+
+ hs('led',`<rect class="hl" id="ledw2" x="${Xm(16)-1.5*K}" y="${Z(19)}" width="${3*K}" height="${1.2*K}" rx="2" fill="#7a6a86"/>`);
+// bottom (seen from below, mirrored x)
+$('vBot').innerHTML=caseRect(W,D)+
+ hs('clip',`<rect class="hl" x="${Xm(44)}" y="${Y(5)}" width="${36*K}" height="${13*K}" rx="10" fill="#c3b6cd" stroke="#a999b5"/><line x1="${Xm(42)}" y1="${Y(11.5)}" x2="${Xm(10)}" y2="${Y(11.5)}" stroke="#a999b5" stroke-width="3" stroke-linecap="round"/><text class="vtxt" x="${Xm(26)}" y="${Y(8.8)}" text-anchor="middle">belt clip</text>`)+
+ hs('motor',`<circle class="hl" cx="${Xm(14)}" cy="${Y(27)}" r="${5.25*K}" fill="#d8cde2" stroke="#a999b5" stroke-dasharray="5 4" stroke-width="2"/><text class="vtxt" x="${Xm(14)}" y="${Y(27)+5}" text-anchor="middle">motor</text>`)+
+ `<text class="vtxt" x="${Xm(34)}" y="${Y(28)}" text-anchor="middle">this side touches you</text>`;
+function ledOn(){const c=pwr.checked?'#ffc36b':'#7a6a86';['ledw','ledw2'].forEach(i=>$(i).setAttribute('fill',c));$('lever').style.transform=pwr.checked?'translateX(0)':`translateX(${2.2*K}px)`;$('swTxt').textContent=pwr.checked?'ON':'OFF'}
+pwr.addEventListener('change',ledOn);ledOn();
+let xr=false;$('xray').addEventListener('click',()=>{xr=!xr;$('xr').style.display=xr?'':'none';$('xray').textContent=xr?'Hide the board':'Show the board through the lid'});
+function act(id){feat(id);if(id==='btn')$('cal').click();if(id==='sw'){pwr.click()}}
+document.querySelectorAll('.views svg').forEach(v=>{v.addEventListener('click',e=>{const g=e.target.closest('.hot2');if(g)act(g.dataset.f)});v.addEventListener('keydown',e=>{const g=e.target.closest('.hot2');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(g.dataset.f)}})});
+feat('btn');
+const tl=[['Sun 20.12.','Parts list and PCB files due',1],['Jan','Boards and parts arrive'],['Sun 17.1.','Case STL due; TECO prints it'],['20.–27.1.','Solder the board, assemble the box'],['3.–11.2.','Test it with real users'],['12.2. → exam','Final workbook, live demo']];
+$('time').innerHTML=tl.map(t=>`<div class="${t[2]?'now':''}"><b>${esc(t[0])}</b>${esc(t[1])}</div>`).join('');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
