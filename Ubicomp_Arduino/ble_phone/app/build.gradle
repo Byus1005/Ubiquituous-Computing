@@ -1,0 +1,28 @@
+/*
+ * File: build.gradle
+ * Author: Michael Beigl with codex / KIT, TECO, Ubiquitous Computing lecture.
+ * Date: 2026-11-20
+ * Description: Configures the Android app module, SDK versions, and Java version.
+ */
+
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+android {
+    namespace 'de.teco.xiaoble'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'de.teco.xiaoble'
+        minSdk 33
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

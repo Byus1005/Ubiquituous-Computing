@@ -7,7 +7,7 @@
 
 // In Arduino IDE, select "Seeed Studio XIAO MG24 (Sense)" from the Silicon Labs package.
 // The LED is active-low. LOW turns it on.
-constexpr unsigned long BLINK_INTERVAL_MS = 500;
+constexpr unsigned long BLINK_INTERVAL_MS = 2000;
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
